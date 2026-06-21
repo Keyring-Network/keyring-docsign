@@ -43,7 +43,7 @@ image Keyring runs. Configuration is supplied at runtime via environment
 variables (see [`.env.example`](./.env.example)); nothing is baked in.
 
 This repo mirrors the `apps/esign/` overlay of Keyring's private application repo
-at the deployed commit (currently `b6ea00c`). It is kept in sync with whatever is
+at the deployed commit (currently `2829678`). It is kept in sync with whatever is
 deployed.
 
 ## DocuSeal attribution is retained (AGPL §7(b))

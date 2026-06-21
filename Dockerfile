@@ -76,4 +76,10 @@ COPY --chown=root:root patches/patch-header-logo.rb /usr/local/bin/atrium-patch-
 RUN ruby /usr/local/bin/atrium-patch-header-logo.rb \
  && rm -f /usr/local/bin/atrium-patch-header-logo.rb
 
+# Rebrand the page <title> + SEO/OpenGraph meta to Keyring Docsign (hardcoded
+# "DocuSeal" title literals only — NOT product_name, so the attribution is intact).
+COPY --chown=root:root patches/patch-meta.rb /usr/local/bin/atrium-patch-meta.rb
+RUN ruby /usr/local/bin/atrium-patch-meta.rb \
+ && rm -f /usr/local/bin/atrium-patch-meta.rb
+
 # Final user/entrypoint/cmd/port are intentionally inherited from the base image.
