@@ -10,11 +10,15 @@
 #       existing PDF path).
 #   3. patches/patch-bundle.rb edits the compiled JS bundle so the file picker +
 #      drag-drop guard allow office MIME types/extensions.
+#   4. patches/add-source-link.rb injects an AGPL §13 "Source code" link into the
+#      signer-facing attribution partial (pointing at the published corresponding
+#      source), without altering the "Powered by DocuSeal" notice.
 #
 # AGPL-3.0 (read apps/esign/README.md before changing this):
 #   * Because we MODIFY DocuSeal and serve the modified version to users over a
 #     network, this is a "modified version" and AGPL §13 applies — we must offer
-#     those users the corresponding source. That offer is a tracked follow-up.
+#     those users the corresponding source. That offer is the "Source code" link
+#     from step 4, pointing at github.com/Keyring-Network/keyring-docsign.
 #   * The "Powered by DocuSeal" attribution (AGPL §7(b)) is RETAINED, untouched.
 #     Do NOT remove, shrink, hide, or relocate it here or in any patch.
 #
@@ -52,5 +56,12 @@ COPY --chown=root:root patches/create_attachments.rb /app/lib/templates/create_a
 COPY --chown=root:root patches/patch-bundle.rb /usr/local/bin/atrium-patch-bundle.rb
 RUN ruby /usr/local/bin/atrium-patch-bundle.rb \
  && rm -f /usr/local/bin/atrium-patch-bundle.rb
+
+# AGPL §13: inject the "Source code" link into the signer-facing attribution
+# (separate from, and not altering, the upstream "Powered by DocuSeal" notice).
+# Fails the build if the upstream attribution literal is gone.
+COPY --chown=root:root patches/add-source-link.rb /usr/local/bin/atrium-add-source-link.rb
+RUN ruby /usr/local/bin/atrium-add-source-link.rb \
+ && rm -f /usr/local/bin/atrium-add-source-link.rb
 
 # Final user/entrypoint/cmd/port are intentionally inherited from the base image.
