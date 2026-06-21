@@ -13,6 +13,9 @@
 #   4. patches/add-source-link.rb injects an AGPL §13 "Source code" link into the
 #      signer-facing attribution partial (pointing at the published corresponding
 #      source), without altering the "Powered by DocuSeal" notice.
+#   5. brand/ + patches/patch-header-logo.rb rebrand the signer-facing pages to
+#      Keyring Docsign (app icon, favicons, header logo + name) — header branding
+#      only; the "Powered by DocuSeal" attribution is left intact.
 #
 # AGPL-3.0 (read apps/esign/README.md before changing this):
 #   * Because we MODIFY DocuSeal and serve the modified version to users over a
@@ -63,5 +66,14 @@ RUN ruby /usr/local/bin/atrium-patch-bundle.rb \
 COPY --chown=root:root patches/add-source-link.rb /usr/local/bin/atrium-add-source-link.rb
 RUN ruby /usr/local/bin/atrium-add-source-link.rb \
  && rm -f /usr/local/bin/atrium-add-source-link.rb
+
+# Rebrand to Keyring Docsign (signer-facing only): overlay the Keyring app icon +
+# favicons into the served public dir (overwriting upstream's same-named files and
+# adding /keyring-mark.png), then rewrite the page HEADER logo + name. This does
+# NOT touch the "Powered by DocuSeal" attribution (§7(b)); the patch asserts it.
+COPY --chown=root:root brand/ /app/public/
+COPY --chown=root:root patches/patch-header-logo.rb /usr/local/bin/atrium-patch-header-logo.rb
+RUN ruby /usr/local/bin/atrium-patch-header-logo.rb \
+ && rm -f /usr/local/bin/atrium-patch-header-logo.rb
 
 # Final user/entrypoint/cmd/port are intentionally inherited from the base image.
