@@ -1,0 +1,876 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" />
+    <title>
+      Use dynamic content variables in DOCX to create personalized documents — Keyring Docsign
+    </title>
+    <style>
+      @font-face {
+        font-family: "Robin Pro";
+        font-weight: 700;
+        font-style: normal;
+        font-display: swap;
+        src:
+          url("/brand-fonts/robin-bold-pro.woff2") format("woff2"),
+          url("/brand-fonts/robin-bold-pro.woff") format("woff");
+      }
+      @font-face {
+        font-family: "Robin Pro";
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+        src:
+          url("/brand-fonts/robin-regular-pro.woff2") format("woff2"),
+          url("/brand-fonts/robin-regular-pro.woff") format("woff");
+      }
+
+      :root {
+        --cream: #f4f1ea;
+        --ink: #1a1410;
+        --muted: #6b6157;
+        --blue: #2c6fe0;
+        --amber: #f8a028;
+        --code-bg: #ebe7de;
+        --rule: #d9d2c4;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--cream);
+        color: var(--ink);
+      }
+
+      body {
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        font-size: 17px;
+        line-height: 1.65;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+      }
+
+      .article {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 48px 20px 80px;
+      }
+
+      h1,
+      h2,
+      h3 {
+        font-family:
+          "Robin Pro",
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          Roboto,
+          Helvetica,
+          Arial,
+          sans-serif;
+        font-weight: 700;
+        color: var(--ink);
+        line-height: 1.25;
+      }
+
+      h1 {
+        font-size: 2.1rem;
+        margin: 0 0 1.4rem;
+      }
+
+      h2 {
+        font-size: 1.5rem;
+        margin: 2.6rem 0 0.9rem;
+        padding-top: 1.6rem;
+        border-top: 1px solid var(--rule);
+      }
+
+      h2.sub {
+        font-size: 1.2rem;
+        margin: 2rem 0 0.7rem;
+        padding-top: 0;
+        border-top: none;
+      }
+
+      h3 {
+        font-size: 1.05rem;
+        margin: 1.8rem 0 0.6rem;
+      }
+
+      p {
+        margin: 0 0 1rem;
+      }
+
+      a {
+        color: var(--blue);
+        text-decoration: underline;
+      }
+
+      b,
+      strong {
+        font-weight: 700;
+      }
+
+      img {
+        max-width: 100%;
+        height: auto;
+        display: block;
+        border: 1px solid var(--rule);
+        margin: 1rem 0 1.4rem;
+      }
+
+      ul,
+      ol {
+        margin: 0 0 1rem;
+        padding-left: 1.5rem;
+      }
+
+      li {
+        margin: 0.25rem 0;
+      }
+
+      li ul {
+        margin: 0.35rem 0 0.5rem;
+      }
+
+      /* Inline code: dynamic variable / tag tokens */
+      code {
+        font-family:
+          "SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+        font-size: 0.88em;
+        background: var(--code-bg);
+        color: var(--ink);
+        padding: 0.12em 0.4em;
+        border: 1px solid var(--rule);
+      }
+
+      code.tag {
+        color: var(--blue);
+      }
+
+      /* Badges for enumerated values */
+      .badge {
+        display: inline-block;
+        font-family:
+          "SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+        font-size: 0.82em;
+        background: var(--code-bg);
+        color: var(--ink);
+        padding: 0.08em 0.45em;
+        border: 1px solid var(--rule);
+        line-height: 1.5;
+      }
+
+      /* Code blocks */
+      pre {
+        background: var(--code-bg);
+        color: var(--ink);
+        border: 1px solid var(--rule);
+        padding: 1rem 1.1rem;
+        overflow-x: auto;
+        margin: 0.4rem 0 1.4rem;
+        font-size: 0.86rem;
+        line-height: 1.55;
+      }
+
+      pre code {
+        background: none;
+        border: none;
+        padding: 0;
+        font-size: inherit;
+        color: inherit;
+        white-space: pre;
+      }
+
+      .example-label {
+        font-weight: 700;
+        margin: 1.4rem 0 0.4rem;
+      }
+
+      /* Example "document" frames mimicking the source's bordered cells */
+      .doc-sample {
+        border: 1px solid var(--rule);
+        background: #ffffff;
+        padding: 0.8rem 1rem;
+        margin: 0.4rem 0 1.4rem;
+        white-space: pre-wrap;
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      }
+
+      .doc-sample code {
+        background: none;
+        border: none;
+        padding: 0;
+      }
+
+      /* Data tables (field tag list, generated table preview) */
+      table.data {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 0.6rem 0 1.6rem;
+        font-size: 0.95rem;
+      }
+
+      table.data th,
+      table.data td {
+        border: 1px solid var(--rule);
+        padding: 0.5rem 0.7rem;
+        text-align: left;
+        vertical-align: top;
+      }
+
+      table.data th {
+        background: var(--code-bg);
+        font-weight: 700;
+      }
+
+      table.data code {
+        white-space: nowrap;
+      }
+
+      .prereq {
+        border-left: 3px solid var(--blue);
+        background: var(--code-bg);
+        padding: 0.9rem 1.1rem;
+        margin: 0 0 1.6rem;
+      }
+
+      .prereq .label {
+        font-size: 1.05rem;
+        font-weight: 700;
+        margin: 0 0 0.4rem;
+      }
+
+      .prereq p {
+        margin: 0;
+      }
+
+      .contents {
+        margin: 0 0 2rem;
+        padding: 0.4rem 0 0;
+      }
+
+      .contents ol {
+        margin: 0;
+        padding-left: 1.3rem;
+      }
+
+      .lang-label {
+        font-family:
+          "SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+        font-size: 0.78rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin: 1.4rem 0 0.3rem;
+        font-weight: 700;
+      }
+
+      .step-num {
+        display: inline-block;
+        min-width: 1.7rem;
+        height: 1.7rem;
+        line-height: 1.7rem;
+        text-align: center;
+        border: 1px solid var(--ink);
+        font-family: "Robin Pro", sans-serif;
+        font-size: 1rem;
+        margin-right: 0.5rem;
+        vertical-align: 0.05rem;
+      }
+
+      .provenance {
+        margin-top: 3rem;
+        padding-top: 1.4rem;
+        border-top: 1px solid var(--rule);
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+    </style>
+  </head>
+  <body>
+    <article class="article">
+      <h1>Use dynamic content variables in DOCX to create personalized documents</h1>
+
+      <nav class="contents" aria-label="Contents">
+        <ol>
+          <li>Dynamic content variables</li>
+          <li>Embedded field text tags</li>
+          <li>Send DOCX to the API</li>
+        </ol>
+      </nav>
+
+      <div class="prereq">
+        <p class="label">Prerequisites</p>
+        <p>
+          <b>Sign up and obtain an API key:</b> open your Keyring Docsign API console to obtain your
+          API key.
+        </p>
+      </div>
+
+      <h2><span class="step-num">1</span>Dynamic content variables</h2>
+      <p>
+        Dynamic content variables are a powerful feature for building personalized documents for
+        each signer. They enable automatic insertion of data such as the signer's name, email
+        address, signing date, and other details. During template generation, these values are
+        directly populated into the DOCX template, as if each document had been created manually.
+      </p>
+
+      <h2 class="sub">1.1 Simple variables</h2>
+      <p>
+        Simple variables use the format <code class="tag">[[variable_name]]</code> and can be
+        applied to insert text, numbers, or dates. For example, if you add the variable
+        <code class="tag">[[signer_name]]</code> into a DOCX file, it will be replaced with the
+        signer's actual name when the template is generated.
+      </p>
+      <p class="example-label">Example:</p>
+      <div class="doc-sample">
+        The Purchase Agreement is between <b>[[signer_name]]</b> and Acme LLC.
+      </div>
+
+      <h2 class="sub">1.2 Conditional logic</h2>
+      <p>
+        Conditional logic variables allow you to include or exclude specific parts of the document.
+        They are especially useful for creating templates with multiple content variations depending
+        on certain conditions.
+      </p>
+      <p>
+        The <code class="tag">[[if:var]]...[[end]]</code> condition allows you to include or exclude
+        a block of text based on the logical value <span class="badge">true/false</span> of a
+        variable. If the variable is not set or has the value <span class="badge">false</span>, the
+        block of text will be skipped.
+      </p>
+      <p>
+        The <code class="tag">[[if:var]]...[[else]]...[[end]]</code> condition allows you to include
+        one of two text blocks based on the boolean value <span class="badge">true/false</span> of a
+        variable. If the variable is set to <span class="badge">true</span>, the first block of text
+        is included; otherwise, the second <code class="tag">[[else]]</code> block is used.<br />
+        <b>Note:</b> The variable_name in <code class="tag">[[end:variable_name]]</code> is
+        optional, but including it can improve readability.
+      </p>
+      <p class="example-label">Example:</p>
+      <div class="doc-sample">
+        Your order has been processed. <b>[[if:is_vip]]</b> Thank you for being a valued VIP
+        customer! <b>[[end]]</b>
+      </div>
+      <div class="doc-sample">
+        Your order has been processed.
+        <b>[[if:is_vip]]</b>
+        Thank you for being a valued VIP customer!
+        <b>[[else]]</b>
+        Thank you for being our customer.
+        <b>[[end:is_vip]]</b>
+      </div>
+
+      <h2 class="sub">1.3 Lists and tables</h2>
+      <p>
+        <code class="tag">[[for:items]]...[[end]]</code> loops allow you to generate repeated blocks
+        of content based on array variables. This is especially useful for generating lists or rows
+        where the number of items may vary. Array variables can be provided in two formats: as an
+        array of simple values (e.g., strings or numbers) or as an array of objects (where each
+        object contains multiple properties).
+      </p>
+      <p>
+        The array of objects allows you to create a <b>list</b> or <b>table</b> based on an array of
+        objects, where each object contains multiple properties. You can access each property of the
+        object using dot notation within the loop and the singular form of the items list variable
+        (e.g., invoices &rarr; invoice).
+      </p>
+      <p>Here is an example of a DOCX table generated with a for loop and array variables:</p>
+      <img
+        width="854"
+        height="125"
+        alt="Table with dynamic rows in DOCX"
+        src="/keyring-guides/img/microsoft-word-table-variable-fc9dcd5b974d80610369.webp"
+      />
+
+      <p class="example-label">Example:</p>
+      <div class="doc-sample">
+        <b>[[for:items]]</b> - <b>[[item.name]]</b> (<b>[[item.quantity]]</b>) <b>[[end]]</b>
+      </div>
+
+      <p>Array of objects passed as the variable value:</p>
+      <pre><code>{
+  "invoices": [
+    { "name": "Dell XPS 15 Laptop", "quantity": "2", "price": "1250.00", "total": "2500.00" },
+    { "name": "Logitech MX Master 3S Mouse", "quantity": "1", "price": "150.00", "total": "150.00" }
+  ]
+}</code></pre>
+
+      <p>The matching table in the DOCX template uses the loop across the cells of a single row:</p>
+      <table class="data">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Quantity</th>
+            <th>Price</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>[[for:invoices]]</b> [[invoice.name]]</td>
+            <td>[[invoice.quantity]]</td>
+            <td>[[invoice.price]]</td>
+            <td>[[invoice.total]]<b>[[end]]</b></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2 class="sub">1.4 HTML content variables</h2>
+      <p>
+        In some cases, you may need more advanced text formatting, such as lists, bold text, or
+        hyperlinks. For this purpose, you can use HTML content variables, which allow you to insert
+        dynamic content, styled and formatted with HTML, directly into a DOCX file. HTML variables
+        use the same format as simple variables <code class="tag">[[variable_name]]</code>, but the
+        value of the variable must contain HTML content.
+      </p>
+
+      <h3>HTML paragraphs</h3>
+      <p>
+        You can use HTML tags to create styled paragraphs with different formatting styles. Below is
+        an example of an HTML variable value that generates a paragraph with styled text and colors:
+      </p>
+      <img
+        width="960"
+        height="66"
+        alt="HTML paragraph in DOCX"
+        src="/keyring-guides/img/microsoft-word-html-paragraph-variable-13dd59b37b68fa0cf29d.webp"
+      />
+      <p class="example-label">Example:</p>
+      <pre><code>&lt;p&gt;&lt;b style="color: #2c6fe0;"&gt;50 Dell XPS 15 Laptops&lt;/b&gt; Monitors with additional accessories including Logitech MX Master 3S mice and Samsung 4K displays.&lt;/p&gt;</code></pre>
+
+      <h3>HTML lists</h3>
+      <p>
+        The <span class="badge">ul</span>, <span class="badge">ol</span>, and
+        <span class="badge">li</span> tags can be used for lists and styled with inline CSS.
+      </p>
+      <p>
+        Below is an example of an HTML variable value that generates a bulleted list with styled
+        text and colors:
+      </p>
+      <img
+        width="740"
+        height="130"
+        alt="HTML list in DOCX"
+        src="/keyring-guides/img/microsoft-word-html-list-variable-1cbb9f3f1422544ad2a6.webp"
+      />
+      <p class="example-label">Example:</p>
+      <pre><code>&lt;ul&gt;
+  &lt;li&gt;&lt;b style="color: #2c6fe0;"&gt;50 Dell XPS 15 Laptops&lt;/b&gt;&lt;/li&gt;
+  &lt;li&gt;&lt;b style="color: #1a1410;"&gt;100 Logitech MX Master &lt;i style="color: #1a1410; font-style: italic;"&gt;3S&lt;/i&gt; mice&lt;/b&gt;&lt;/li&gt;
+  &lt;li&gt;&lt;b style="color: #1a1410;"&gt;25 Samsung &lt;i style="color: #2c6fe0; font-style: italic;"&gt;4K&lt;/i&gt; Monitors&lt;/b&gt;&lt;/li&gt;
+&lt;/ul&gt;</code></pre>
+
+      <h3>HTML tables</h3>
+      <p>
+        The <span class="badge">table</span>, <span class="badge">tr</span>,
+        <span class="badge">th</span>, and <span class="badge">td</span> tags can be used to build
+        tables with styled text and colors using inline CSS.
+      </p>
+      <p>
+        Table cells can also include CSS styles and other HTML formatting, just like a regular
+        paragraph. This allows you to add custom styles, links, and formatting within table contents
+        as needed.
+      </p>
+      <p>The generated DOCX will contain the table built from dynamic HTML content variables:</p>
+      <img
+        width="960"
+        height="133"
+        alt="HTML table in DOCX"
+        src="/keyring-guides/img/microsoft-word-html-table-variable-db00e9cd62f4a7dc7eac.webp"
+      />
+      <p class="example-label">Example:</p>
+      <pre><code>&lt;table border="1" style="border-collapse: collapse; border: 2px solid #444;"&gt;
+  &lt;tr&gt;
+    &lt;th style="border: 2px solid #444; padding: 8px;"&gt;&lt;b&gt;Item&lt;/b&gt;&lt;/th&gt;
+    &lt;th style="border: 2px solid #444; padding: 8px;"&gt;&lt;b&gt;Qty&lt;/b&gt;&lt;/th&gt;
+    &lt;th style="border: 2px solid #444; padding: 8px; text-align: center;"&gt;&lt;b&gt;Price&lt;/b&gt;&lt;/th&gt;
+  &lt;/tr&gt;
+  &lt;tr&gt;
+    &lt;td style="border: 2px solid #444; padding: 8px;"&gt;External Hard Drive&lt;/td&gt;
+    &lt;td style="border: 2px solid #444; padding: 8px;"&gt;10&lt;/td&gt;
+    &lt;td style="border: 2px solid #444; padding: 8px; text-align: center;"&gt;&lt;b&gt;$80&lt;/b&gt;&lt;/td&gt;
+  &lt;/tr&gt;
+  &lt;tr&gt;
+    &lt;td style="border: 2px solid #444; padding: 8px;"&gt;USB-C Hub&lt;/td&gt;
+    &lt;td style="border: 2px solid #444; padding: 8px;"&gt;15&lt;/td&gt;
+    &lt;td style="border: 2px solid #444; padding: 8px; text-align: center;"&gt;&lt;b&gt;$45&lt;/b&gt;&lt;/td&gt;
+  &lt;/tr&gt;
+&lt;/table&gt;</code></pre>
+
+      <h3>HTML links</h3>
+      <p>
+        The <span class="badge">a</span> tag can be used to insert hyperlinks directly into a DOCX
+        file.
+      </p>
+      <p>The result will contain an HTML link inside the DOCX, as below:</p>
+      <img
+        width="680"
+        height="66"
+        alt="HTML link in DOCX"
+        src="/keyring-guides/img/microsoft-word-html-link-variable-f2964f63b0d931d2e150.webp"
+      />
+      <p class="example-label">Example:</p>
+      <pre><code>&lt;p&gt;For more information, visit the &lt;a href="https://www.example.com" style="color: #2c6fe0;"&gt;Example Link&lt;/a&gt;&lt;/p&gt;</code></pre>
+
+      <h2><span class="step-num">2</span>Embedded field text tags</h2>
+      <p>
+        While content variables allow you to insert dynamic content anywhere in a DOCX file,
+        embedded field text tags are used to insert special fields such as signature blocks, dates,
+        initials, and other interactive elements. These tags are recognized by the system when the
+        template is generated and are replaced with the corresponding interactive fields. Each tag
+        includes a defined field name along with its associated attributes:
+      </p>
+      <ul>
+        <li>
+          <code><b>name</b></code
+          >: Name of the field in the template.
+        </li>
+        <li>
+          <code><b>type</b></code
+          >: Field type can be one of the following types: <span class="badge">text</span>,
+          <span class="badge">signature</span>, <span class="badge">initials</span>,
+          <span class="badge">date</span>, <span class="badge">datenow</span>,
+          <span class="badge">image</span>, <span class="badge">file</span>,
+          <span class="badge">payment</span>, <span class="badge">stamp</span>,
+          <span class="badge">select</span>, <span class="badge">checkbox</span>,
+          <span class="badge">multiple</span>, <span class="badge">radio</span>,
+          <span class="badge">phone</span>, <span class="badge">verification</span>,
+          <span class="badge">kba</span>.
+        </li>
+        <li>
+          <code><b>role</b></code
+          >: signer role name. Specify different names in case the document contains multiple
+          signing parties with their own set of fields.
+        </li>
+        <li>
+          <code><b>default</b></code
+          >: default field value to be used in the template (optional).
+        </li>
+        <li>
+          <code><b>required</b></code
+          >: set <span class="badge">false</span> to make the field optional and skippable.
+          <span class="badge">true</span> by default.
+        </li>
+        <li>
+          <code><b>readonly</b></code
+          >: set <span class="badge">true</span> to make it impossible for the signer to edit the
+          pre-filled field value. <span class="badge">false</span> by default.
+        </li>
+        <li>
+          <code><b>title</b></code
+          >: field title shown instead of the field name in the signing interface.
+        </li>
+        <li>
+          <code><b>description</b></code
+          >: the field description displayed after the field name or title in the signing interface.
+        </li>
+        <li>
+          <code><b>options</b></code
+          >: comma separated list of options for <span class="badge">select</span> and
+          <span class="badge">radio</span> field types.
+        </li>
+        <li>
+          <code><b>condition</b></code
+          >: <span class="badge">FieldName:value</span> to show the field only if the condition is
+          met for the value in other field. Pass only <span class="badge">FieldName</span> to set a
+          condition for a non-empty field.
+        </li>
+        <li>
+          <code><b>width</b></code
+          >: absolute width of the field in pixels. This attribute is optional, text tag width will
+          be used for the field width by default.
+        </li>
+        <li>
+          <code><b>height</b></code
+          >: absolute height of the field in pixels. This attribute is optional, font size height
+          will be used for the field height by default.
+        </li>
+        <li>
+          <code><b>format</b></code
+          >: the data format for date and signature fields. Possible values depend on the field
+          type:
+          <ul>
+            <li>
+              <b>date field</b> can be, for example: <span class="badge">DD/MM/YYYY</span> (Default:
+              <span class="badge">MM/DD/YYYY</span>)
+            </li>
+            <li>
+              <b>signature field</b> can accept only: <span class="badge">drawn</span>,
+              <span class="badge">typed</span>, <span class="badge">drawn_or_typed</span>,
+              <span class="badge">upload</span>. (Default:
+              <span class="badge">drawn_or_typed</span>)
+            </li>
+            <li>
+              <b>number field</b> can accept: <span class="badge">usd</span>,
+              <span class="badge">eur</span>, <span class="badge">gbp</span> currency formats.
+            </li>
+          </ul>
+        </li>
+      </ul>
+
+      <table class="data">
+        <thead>
+          <tr>
+            <th>Tag format</th>
+            <th>Field type</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>{{Field Name}}</code></td>
+            <td>Text field</td>
+          </tr>
+          <tr>
+            <td><code>{{Sign;type=signature}}</code></td>
+            <td>Signature field</td>
+          </tr>
+          <tr>
+            <td><code>{{DOB;type=date}}</code></td>
+            <td>Date field</td>
+          </tr>
+          <tr>
+            <td><code>{{Date;type=datenow}}</code></td>
+            <td>Read-only signing date</td>
+          </tr>
+          <tr>
+            <td><code>{{Photo;type=image}}</code></td>
+            <td>Image upload field</td>
+          </tr>
+          <tr>
+            <td><code>{{Documents;type=file}}</code></td>
+            <td>Files upload field</td>
+          </tr>
+          <tr>
+            <td><code>{{type=checkbox}}</code></td>
+            <td>Checkbox</td>
+          </tr>
+          <tr>
+            <td><code>{{Radio name;type=radio;option=Opt1}}</code></td>
+            <td>Radio field option</td>
+          </tr>
+          <tr>
+            <td><code>{{Select name;type=select;options=Opt1,Opt2}}</code></td>
+            <td>Select field</td>
+          </tr>
+          <tr>
+            <td><code>{{type=stamp;readonly=true}}</code></td>
+            <td>Stamp field (non-interactive)</td>
+          </tr>
+          <tr>
+            <td><code>{{type=phone;required=true}}</code></td>
+            <td>Phone 2FA field</td>
+          </tr>
+          <tr>
+            <td><code>{{Name;condition=Checkbox1:true}}</code></td>
+            <td>Field condition</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2><span class="step-num">3</span>Send DOCX to the API</h2>
+      <p>
+        Use the <code>POST /submissions/docx</code> API endpoint to create a one-off submission
+        request document from the given DOCX with content variables and embedded text field tags.
+      </p>
+      <p>
+        The API request body should contain a JSON payload with a <code>"file"</code> value encoded
+        as a base64 string.
+      </p>
+
+      <p class="lang-label">JavaScript</p>
+      <pre><code>const docuseal = require('@docuseal/api');
+const fs = require('fs')
+
+const filePath = 'path/to/your/file.docx';
+const fileData = fs.readFileSync(filePath, { encoding: 'base64' });
+
+docuseal.configure({ key: 'API_KEY', url: 'https://your-keyring-docsign-host' });
+
+const submission = await docuseal.createSubmissionFromDocx({
+  name: 'Rental Agreement',
+  variables: {
+    signer_name: 'John Doe',
+    is_vip: true,
+    items: ['Item A', 'Item B', 'Item C'],
+    table_rows: [
+      { number: '1', name: 'Item A', quantity: '2', price: '50.00', total: '100.00'},
+      { number: '2', name: 'Item B', quantity: '1', price: '150.00', total: '150.00'}
+    ],
+    html_paragraph: '&lt;p&gt;&lt;b style="color: #2c6fe0;"&gt;50 Dell XPS 15 Laptops&lt;/b&gt; Monitors&lt;/p&gt;',
+  },
+  documents: [
+    {
+      name: 'rental-agreement',
+      file: fileData
+    }
+  ],
+  submitters: [
+    {
+      role: 'First Party',
+      email: 'john.doe@example.com'
+    }
+  ]
+});</code></pre>
+
+      <p class="lang-label">TypeScript</p>
+      <pre><code>import docuseal from '@docuseal/api';
+import fs from 'fs';
+
+const filePath = 'path/to/your/file.docx';
+const fileData = fs.readFileSync(filePath, { encoding: 'base64' });
+
+docuseal.configure({ key: 'API_KEY', url: 'https://your-keyring-docsign-host' });
+
+const submission = await docuseal.createSubmissionFromDocx({
+  name: 'Rental Agreement',
+  variables: {
+    signer_name: 'John Doe',
+    is_vip: true,
+    items: ['Item A', 'Item B', 'Item C'],
+    table_rows: [
+      { number: '1', name: 'Item A', quantity: '2', price: '50.00', total: '100.00'},
+      { number: '2', name: 'Item B', quantity: '1', price: '150.00', total: '150.00'}
+    ],
+    html_paragraph: '&lt;p&gt;&lt;b style="color: #2c6fe0;"&gt;50 Dell XPS 15 Laptops&lt;/b&gt; Monitors&lt;/p&gt;',
+  },
+  documents: [
+    {
+      name: 'rental-agreement',
+      file: fileData
+    }
+  ],
+  submitters: [
+    {
+      role: 'First Party',
+      email: 'john.doe@example.com'
+    }
+  ]
+});</code></pre>
+
+      <p class="lang-label">Python</p>
+      <pre><code>import base64
+import docuseal
+
+with open('path/to/your/file.docx', 'rb') as file:
+    file_data = base64.b64encode(file.read()).decode('utf-8')
+
+docuseal.key = "API_KEY"
+docuseal.url = "https://your-keyring-docsign-host"
+
+submission = docuseal.create_submission_from_docx({
+    "name": "Rental Agreement",
+    "variables": {
+        "signer_name": "John Doe",
+        "is_vip": True,
+        "items": ["Item A", "Item B", "Item C"],
+        "table_rows": [
+            { "number": "1", "name": "Item A", "quantity": "2", "price": "50.00", "total": "100.00" },
+            { "number": "2", "name": "Item B", "quantity": "1", "price": "150.00", "total": "150.00" }
+        ],
+        "html_paragraph": '&lt;p&gt;&lt;b style="color: #2c6fe0;"&gt;50 Dell XPS 15 Laptops&lt;/b&gt; Monitors&lt;/p&gt;',
+    },
+    "documents": [
+        {
+            "name": "rental-agreement",
+            "file": file_data
+        }
+    ],
+    "submitters": [
+        {
+            "role": "First Party",
+            "email": "john.doe@example.com"
+        }
+    ]
+})</code></pre>
+
+      <p class="lang-label">Ruby</p>
+      <pre><code>require 'base64'
+require 'docuseal'
+
+file_data = Base64.encode64(File.read('path/to/your/file.docx'))
+
+Docuseal.key = 'API_KEY'
+Docuseal.url = 'https://your-keyring-docsign-host'
+
+submission = Docuseal.create_submission_from_docx({
+  name: 'Rental Agreement',
+  variables: {
+    signer_name: 'John Doe',
+    is_vip: true,
+    items: ['Item A', 'Item B', 'Item C'],
+    table_rows: [
+      { number: '1', name: 'Item A', quantity: '2', price: '50.00', total: '100.00' },
+      { number: '2', name: 'Item B', quantity: '1', price: '150.00', total: '150.00' }
+    ],
+    html_paragraph: '&lt;p&gt;&lt;b style="color: #2c6fe0;"&gt;50 Dell XPS 15 Laptops&lt;/b&gt; Monitors&lt;/p&gt;'
+  },
+  documents: [
+    {
+      name: 'rental-agreement',
+      file: file_data
+    }
+  ],
+  submitters: [
+    {
+      role: 'First Party',
+      email: 'john.doe@example.com'
+    }
+  ]
+})</code></pre>
+
+      <p class="lang-label">PHP</p>
+      <pre><code>$filePath = 'path/to/your/file.docx';
+$fileData = base64_encode(file_get_contents($filePath));
+
+Docuseal\Api::setKey('API_KEY');
+Docuseal\Api::setUrl('https://your-keyring-docsign-host');
+
+$submission = Docuseal\Api::createSubmissionFromDocx([
+  'name' =&gt; 'Rental Agreement',
+  'variables' =&gt; [
+    'signer_name' =&gt; 'John Doe',
+    'is_vip' =&gt; true,
+    'items' =&gt; ['Item A', 'Item B', 'Item C'],
+    'table_rows' =&gt; [
+      [ 'number' =&gt; '1', 'name' =&gt; 'Item A', 'quantity' =&gt; '2', 'price' =&gt; '50.00', 'total' =&gt; '100.00' ],
+      [ 'number' =&gt; '2', 'name' =&gt; 'Item B', 'quantity' =&gt; '1', 'price' =&gt; '150.00', 'total' =&gt; '150.00' ]
+    ],
+    'html_paragraph' =&gt; '&lt;p&gt;&lt;b style="color: #2c6fe0;"&gt;50 Dell XPS 15 Laptops&lt;/b&gt; Monitors&lt;/p&gt;'
+  ],
+  'documents' =&gt; [
+    [
+      'name' =&gt; 'rental-agreement',
+      'file' =&gt; $fileData
+    ]
+  ],
+  'submitters' =&gt; [
+    [
+      'role' =&gt; 'First Party',
+      'email' =&gt; 'john.doe@example.com'
+    ]
+  ]
+]);</code></pre>
+
+      <p>
+        The DOCX submission endpoint is also available from the Java, C#, and Go SDKs, using the
+        same JSON payload shape shown above (name, variables, documents, submitters), with the host
+        configured to your self-hosted Keyring Docsign instance.
+      </p>
+
+      <p class="provenance">
+        Adapted from the DocuSeal open-source guides for self-hosted Keyring Docsign.
+      </p>
+    </article>
+  </body>
+</html>

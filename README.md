@@ -1,60 +1,133 @@
-# Keyring Docsign — corresponding source (AGPL-3.0 §13)
+# `@atrium/docuseal` — self-hosted DocuSeal deploy
 
-This repository is the **Corresponding Source** for the modified
-[DocuSeal](https://github.com/docusealco/docuseal) instance that Keyring
-self-hosts for e-signatures at:
+This is **not** a Node app. It is the deploy configuration for a self-hosted
+[DocuSeal](https://www.docuseal.com/) instance that Atrium uses for
+e-signatures. It lives under `apps/*` only because that is the workspace glob;
+the `package.json` is a minimal `private` stub with **no scripts and no deps**,
+so pnpm and Turborepo have nothing to install, lint, typecheck, or build here.
 
-- **https://docsign.keyring.network** (production)
-- **https://docsign.dev.keyring.network** (development)
+DocuSeal runs as its own service (Railway). Atrium talks to it two ways:
 
-DocuSeal is licensed **AGPL-3.0**. Keyring runs a **modified** build of it, and
-because that modified version is offered to users over a network, AGPL **§13**
-requires us to offer those users the corresponding source of our version. This
-repository is that offer, provided free of charge.
+- **Outbound:** admins create/send signing requests in DocuSeal.
+- **Inbound:** DocuSeal POSTs lifecycle webhooks to atrium's
+  `/api/esign/webhook`, which atrium authenticates with `ESIGN_WEBHOOK_SECRET`.
+  DocuSeal does not HMAC-sign its payloads; instead it sends the secret as a
+  **custom header** (`X-Atrium-Webhook-Secret`) that atrium compares
+  constant-time. An HMAC-SHA256 body signature is also accepted as a fallback —
+  see `packages/esign`.
 
-## What we changed
+## What we add on top of DocuSeal (office-document upload)
 
-The upstream template builder only accepts PDFs and images. Our overlay lets it
-also accept **office documents** (`.docx` / `.doc` / `.xlsx` / `.xls` / `.odt` /
-`.rtf`), converting them to PDF with headless LibreOffice on upload and then
-feeding them into DocuSeal's normal PDF ingest. Nothing else is changed.
+Upstream DocuSeal's template builder only accepts **images and PDFs**. We need
+admins to upload **`.docx` / `.doc` / `.xlsx` / `.xls` / `.odt` / `.rtf`** too, so
+this image is a **modified build** that converts those to PDF with headless
+LibreOffice and then feeds them into DocuSeal's normal PDF ingest. The overlay is
+deliberately minimal — see [`Dockerfile`](./Dockerfile) and
+[`patches/`](./patches):
 
-- **Base image:** `docuseal/docuseal:3.1.0` — AGPL-3.0, upstream source at
-  [docusealco/docuseal](https://github.com/docusealco/docuseal) tag `3.1.0`.
-- **`Dockerfile`** — `FROM docuseal/docuseal:3.1.0`; installs LibreOffice +
-  fonts, then applies the two patches below. Adds no `USER`/`ENTRYPOINT`/`CMD`,
-  so the image boots identically to upstream.
-- **`patches/create_attachments.rb`** — backend: adds an office-document branch
-  to `handle_file_types` that shells out to `soffice --headless --convert-to pdf`
-  and reuses the existing PDF path. Every other path is byte-identical to upstream.
-- **`patches/patch-bundle.rb`** — build-time edit of the compiled webpack bundle
-  so the file picker and drag-drop guard allow the office MIME types/extensions;
-  it re-hashes the edited bundle and regenerates the gzip so the asset is served
-  under a fresh, cache-correct URL.
+1. **`Dockerfile`** — `FROM docuseal/docuseal:3.1.0`, installs
+   `libreoffice-writer` + `libreoffice-calc` + `ttf-dejavu` via `apk`, then
+   overlays the patches below. It adds **no** `USER`/`ENTRYPOINT`/`CMD`/
+   `EXPOSE`, so the image boots byte-for-byte like upstream.
+2. **`patches/create_attachments.rb`** — replaces
+   `/app/lib/templates/create_attachments.rb`. In `handle_file_types` it adds an
+   office-document branch (matched by MIME type **or** filename extension) that
+   shells out to `soffice --headless --convert-to pdf` and then reuses the
+   existing PDF path. Conversion forces a writable `HOME` and a per-invocation
+   LibreOffice profile into a fresh temp dir, so it works whether the process runs
+   as root or as the non-root `docuseal` (uid 2000) user. Every existing path
+   (image / PDF / zip / json) is untouched.
+3. **`patches/patch-bundle.rb`** — at build time, edits the compiled Webpack
+   bundle (`/app/public/packs/js/application-*.js`) so the file picker `accept`
+   list and the drag-drop MIME guard allow the office types/extensions. It uses
+   the Ruby that already ships in the image (busybox `sed` mishandles the single
+   ~527 KB minified line) and **fails the build** if the upstream string literals
+   it targets ever change, so a version bump can't silently ship an unpatched UI.
+4. **`patches/add-source-link.rb`** — injects the AGPL §13 "Source code" link
+   into the attribution partial (see the compliance section below).
+5. **`brand/` + `patches/patch-header-logo.rb`** — rebrand the signer-facing
+   pages to **Keyring Docsign**: `brand/` holds the Keyring app icon
+   (`keyring-mark.png`) + the full favicon set, copied over `/app/public` (so the
+   tab icon and on-page header are Keyring); the patch rewrites the two header
+   partials (`submit_form` + `start_form`) to that icon and the name "Keyring
+   Docsign". **Header branding only** — it does not touch `Docuseal.product_name`
+   or the "Powered by DocuSeal" attribution, and fails the build if the upstream
+   header markup changes.
 
-## Reproducing the running image
+## AGPL-3.0 compliance — read before changing the image
 
-```sh
-docker build -t keyring-docsign .
-```
+DocuSeal is licensed **AGPL-3.0**, and **this image is now a "modified version"**
+of it (we patch its source and assets — see above). That changes our obligations
+versus the old unmodified passthrough:
 
-This pulls the pinned upstream image and applies the overlay — byte-for-byte the
-image Keyring runs. Configuration is supplied at runtime via environment
-variables (see [`.env.example`](./.env.example)); nothing is baked in.
+- **§7(b) attribution is retained.** DocuSeal's "Powered by DocuSeal" notice / logo
+  is **not** removed, shrunk, hidden, or relocated by any patch here, and must
+  stay that way. Do not touch it.
+- **§13 (network-use / remote interaction) is satisfied.** Because we modify
+  DocuSeal **and** serve the modified version to users over a network, the AGPL
+  requires that we offer **those users** the _corresponding source_ of this
+  modified version. `patches/add-source-link.rb` injects a **"Source code" link**
+  into the signer-facing attribution partial, pointing at the published
+  corresponding source: **https://github.com/Keyring-Network/keyring-docsign**
+  (a public mirror of this `apps/esign/` overlay at the deployed commit). Keep
+  that repo public and in sync with whatever is deployed.
+- We do **not** redistribute the DocuSeal image itself to third parties (we run it
+  as a service), so the only AGPL trigger that bites is §13's source-offer-to-users.
 
-This repo mirrors the `apps/esign/` overlay of Keyring's private application repo
-at the deployed commit (currently `2829678`). It is kept in sync with whatever is
-deployed.
+> [!IMPORTANT]
+> Keep the modification **minimal and legible** (LibreOffice + the two patches),
+> and **never alter the DocuSeal attribution**. Any deeper fork (rebranding,
+> removing attribution, gutting features) needs explicit legal **sign-off first**
+> and may create heavier AGPL obligations. Bump the pinned tag deliberately and
+> re-verify the bundle patch still applies (the build will fail loudly if it
+> doesn't).
 
-## DocuSeal attribution is retained (AGPL §7(b))
+## How it's deployed (Railway)
 
-Upstream DocuSeal carries a §7(b) additional term
-([`LICENSE_ADDITIONAL_TERMS`](./LICENSE_ADDITIONAL_TERMS)) requiring its
-attribution be preserved in interactive user interfaces. **None of our patches
-remove, hide, shrink, or relocate the "Powered by DocuSeal" notice** — it is
-preserved exactly as upstream ships it.
+A dedicated Railway service builds this directory:
 
-## License
+- **Builder:** Dockerfile (`railway.json` → `build.builder: "DOCKERFILE"`),
+  which builds the modified image (pinned upstream tag + LibreOffice + the two
+  patches). The build adds ~1.4 GB over upstream, almost all of it LibreOffice.
+- **Healthcheck:** `GET /up` (DocuSeal's Rails health endpoint).
+- **Restart policy:** `ON_FAILURE`, up to 10 retries.
 
-[AGPL-3.0](./LICENSE), inherited from upstream DocuSeal, plus the upstream
-[additional terms](./LICENSE_ADDITIONAL_TERMS).
+Set the service env from [`.env.example`](./.env.example):
+
+- `SECRET_KEY_BASE` — required; `openssl rand -hex 64`.
+- `DATABASE_URL` — managed Postgres (recommended), **or** leave unset and mount
+  a Railway **volume at `/data/docuseal`** to persist the bundled SQLite db.
+  Without a volume, data is wiped on every redeploy.
+- `HOST` — the public URL of this instance (no trailing slash).
+- `ESIGN_WEBHOOK_SECRET` — shared secret (see below); `openssl rand -base64 32`.
+
+Bump the DocuSeal version by editing the pinned tag in the `Dockerfile`
+deliberately (don't rely on `:latest`).
+
+## How to create a template
+
+1. Sign in to the DocuSeal admin UI at your `HOST`.
+2. **Templates → New** → upload a PDF, an image, **or an office document**
+   (`.docx`/`.doc`/`.xlsx`/`.xls`/`.odt`/`.rtf` — converted to PDF on upload by
+   this image's LibreOffice; see "What we add" above).
+3. Drag signature / date / text fields onto the document and assign them to a
+   signer role.
+4. Save. Send a submission by entering the signer's email; DocuSeal emails them a
+   signing link and emits webhooks through the lifecycle.
+
+## How to wire the webhook to atrium
+
+1. Generate one shared secret: `openssl rand -base64 32`.
+2. Set it as **`ESIGN_WEBHOOK_SECRET`** on the atrium app (Vercel) — atrium uses
+   it to authenticate inbound webhooks. (DocuSeal itself does not need this env
+   var; you paste the same value into its webhook header config below.)
+3. In DocuSeal: **Settings → Webhooks** → add a webhook:
+   - **URL:** `https://<your-atrium-host>/api/esign/webhook`
+   - **Custom header:** add header **`X-Atrium-Webhook-Secret`** with the value
+     set to the same `ESIGN_WEBHOOK_SECRET` string. Atrium compares it
+     constant-time and returns 401 if it is missing or wrong.
+   - **Events:** `form.viewed`, `form.completed`, `submission.completed`
+     (atrium normalises these to `document_viewed` / `document_signed`; other
+     events are ignored — see `packages/esign/src/webhook.ts`).
+4. Use DocuSeal's "Send test webhook" (or complete a test submission) and
+   confirm atrium accepts it (a missing/wrong header returns 401).

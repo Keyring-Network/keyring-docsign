@@ -16,6 +16,13 @@
 #   5. brand/ + patches/patch-header-logo.rb rebrand the signer-facing pages to
 #      Keyring Docsign (app icon, favicons, header logo + name) — header branding
 #      only; the "Powered by DocuSeal" attribution is left intact.
+#   6. brand/keyring-brand.css + brand-fonts/ + patches/patch-brand-css.rb apply the
+#      Keyring color/type theme via a :root DaisyUI-variable override loaded after
+#      each layout's pack — pure restyle, §7(b)/§13 attribution untouched.
+#   7. patches/patch-field-icons.rb swaps the template/signing builder's field-type
+#      picker icons (@tabler/icons-vue, compiled into the lazy packs/js chunks) for
+#      Keyring brand glyphs, regenerating each edited chunk's .gz; markup/attribution
+#      untouched.
 #
 # AGPL-3.0 (read apps/esign/README.md before changing this):
 #   * Because we MODIFY DocuSeal and serve the modified version to users over a
@@ -52,6 +59,24 @@ RUN apk add --no-cache \
 # the upstream ownership/perms of the path it replaces.
 COPY --chown=root:root patches/create_attachments.rb /app/lib/templates/create_attachments.rb
 
+# Rebrand the flame logo COMPILED INTO the JS bundle (Vue template-builder header,
+# etc.) to the Keyring icon glyph. MUST run before patch-bundle.rb so that the
+# rehash + .gz regeneration + manifest repoint there also covers this edit (the
+# browser is served the .gz, and the fresh hash busts the year-long asset cache).
+# Fails the build if the upstream flame markup is gone.
+COPY --chown=root:root patches/patch-bundle-logo.rb /usr/local/bin/atrium-patch-bundle-logo.rb
+RUN ruby /usr/local/bin/atrium-patch-bundle-logo.rb \
+ && rm -f /usr/local/bin/atrium-patch-bundle-logo.rb
+
+# Fix the field-type ADD-GRID compiled into the JS bundle: surface the built-in
+# "date signed" (datenow) field type and remove the locked SMS "Phone" upsell tile.
+# Edits application-*.js, so it MUST run before patch-bundle.rb (whose rehash + .gz
+# regen + manifest repoint then cover this edit and bust the year-long asset cache).
+# Fails the build if the upstream Vue literals are gone.
+COPY --chown=root:root patches/patch-field-types.rb /usr/local/bin/atrium-patch-field-types.rb
+RUN ruby /usr/local/bin/atrium-patch-field-types.rb \
+ && rm -f /usr/local/bin/atrium-patch-field-types.rb
+
 # Patch the compiled JS bundle (file picker + drag-drop) at build time, using the
 # Ruby that already ships with DocuSeal (busybox sed mishandles the single huge
 # minified line). The script fails the build if the upstream string literals it
@@ -59,6 +84,14 @@ COPY --chown=root:root patches/create_attachments.rb /app/lib/templates/create_a
 COPY --chown=root:root patches/patch-bundle.rb /usr/local/bin/atrium-patch-bundle.rb
 RUN ruby /usr/local/bin/atrium-patch-bundle.rb \
  && rm -f /usr/local/bin/atrium-patch-bundle.rb
+
+# Swap the field-type picker icons (@tabler/icons-vue, compiled into the lazy
+# packs/js/<id>-<hash>.js chunks) for Keyring brand glyphs, regenerating each
+# edited chunk's gzip sibling. Self-contained (embeds the glyph paths); fails the
+# build if any upstream tabler icon anchor is gone. Touches no markup/attribution.
+COPY --chown=root:root patches/patch-field-icons.rb /usr/local/bin/atrium-patch-field-icons.rb
+RUN ruby /usr/local/bin/atrium-patch-field-icons.rb \
+ && rm -f /usr/local/bin/atrium-patch-field-icons.rb
 
 # AGPL §13: inject the "Source code" link into the signer-facing attribution
 # (separate from, and not altering, the upstream "Powered by DocuSeal" notice).
@@ -72,6 +105,14 @@ RUN ruby /usr/local/bin/atrium-add-source-link.rb \
 # adding /keyring-mark.png), then rewrite the page HEADER logo + name. This does
 # NOT touch the "Powered by DocuSeal" attribution (§7(b)); the patch asserts it.
 COPY --chown=root:root brand/ /app/public/
+# Ensure correct perms: DocuSeal drops to the non-root `docuseal` user at runtime,
+# so brand files must be world-readable (a 600-mode file 404s) and the asset dirs
+# must stay traversable (0755). The `keyring-*.*` glob deliberately matches only the
+# top-level brand FILES (all have extensions) — not the keyring-examples/ and
+# keyring-guides/ DIRS, which the find below handles (a 0644 dir would 404 its files).
+RUN chmod 0644 /app/public/keyring-*.* /app/public/favicon* /app/public/apple-* /app/public/logo.svg \
+ && find /app/public/brand-fonts /app/public/keyring-examples /app/public/keyring-guides -type d -exec chmod 0755 {} + \
+ && find /app/public/brand-fonts /app/public/keyring-examples /app/public/keyring-guides -type f -exec chmod 0644 {} +
 COPY --chown=root:root patches/patch-header-logo.rb /usr/local/bin/atrium-patch-header-logo.rb
 RUN ruby /usr/local/bin/atrium-patch-header-logo.rb \
  && rm -f /usr/local/bin/atrium-patch-header-logo.rb
@@ -81,5 +122,70 @@ RUN ruby /usr/local/bin/atrium-patch-header-logo.rb \
 COPY --chown=root:root patches/patch-meta.rb /usr/local/bin/atrium-patch-meta.rb
 RUN ruby /usr/local/bin/atrium-patch-meta.rb \
  && rm -f /usr/local/bin/atrium-patch-meta.rb
+
+# Rebrand the ADMIN-facing logo: swap the DocuSeal flame mark in the shared logo
+# partial (navbar, template builder, submissions, QR, landing) for the Keyring app
+# icon, and the navbar wordmark "DocuSeal" -> "Keyring". Does NOT touch the
+# "Powered by DocuSeal" attribution; the patch asserts it.
+COPY --chown=root:root patches/patch-admin-logo.rb /usr/local/bin/atrium-patch-admin-logo.rb
+RUN ruby /usr/local/bin/atrium-patch-admin-logo.rb \
+ && rm -f /usr/local/bin/atrium-patch-admin-logo.rb
+
+# Load the Keyring brand override stylesheet after each layout's Shakapacker pack
+# so the :root DaisyUI-variable overrides win the cascade. Pure CSS restyle: no
+# bundle/manifest edit, no markup change; the §7(b) "Powered by DocuSeal" notice
+# and the §13 source link stay intact (the patch re-asserts the attribution).
+# Fails the build if the upstream stylesheet_pack_tag anchor is gone.
+COPY --chown=root:root patches/patch-brand-css.rb /usr/local/bin/atrium-patch-brand-css.rb
+RUN ruby /usr/local/bin/atrium-patch-brand-css.rb \
+ && rm -f /usr/local/bin/atrium-patch-brand-css.rb
+
+# Surgical text rebrand: visible "DocuSeal" chrome (welcome/support) -> "Keyring
+# Docsign" and the email footer (shared/_email_attribution) -> Keyring. Does NOT
+# rename Pro/Console/MCP upsell strings, and leaves the §7(b) "Powered by
+# DocuSeal" notice intact; the patch asserts both.
+COPY --chown=root:root patches/patch-text-branding.rb /usr/local/bin/atrium-patch-text-branding.rb
+RUN ruby /usr/local/bin/atrium-patch-text-branding.rb \
+ && rm -f /usr/local/bin/atrium-patch-text-branding.rb
+
+# Align submission status-badge colours with the DS: remap the "opened" status off
+# amber (badge-warning) to blue (badge-info), since amber is the rationed accent and
+# not a status colour. Fails the build if the upstream mapping literal is gone.
+COPY --chown=root:root patches/patch-status-badges.rb /usr/local/bin/atrium-patch-status-badges.rb
+RUN ruby /usr/local/bin/atrium-patch-status-badges.rb \
+ && rm -f /usr/local/bin/atrium-patch-status-badges.rb
+
+# Rewire the SAML SSO settings placeholder from a "Unlock with DocuSeal Pro" upsell
+# to a Keyring "not implemented, talk to the Platform Lead" notice. Fails the build
+# if the upstream placeholder is gone.
+COPY --chown=root:root patches/patch-sso-notice.rb /usr/local/bin/atrium-patch-sso-notice.rb
+RUN ruby /usr/local/bin/atrium-patch-sso-notice.rb \
+ && rm -f /usr/local/bin/atrium-patch-sso-notice.rb
+
+# Self-host the API reference: repoint "Open full API reference" from
+# docuseal.com/docs/api to /keyring-api-reference.html (a Keyring-branded Redoc page
+# rendering the vendored brand/keyring-openapi.yml via brand/keyring-redoc.standalone.js,
+# both served from /app/public). Fails the build if the upstream link literal is gone.
+COPY --chown=root:root patches/patch-api-reference.rb /usr/local/bin/atrium-patch-api-reference.rb
+RUN ruby /usr/local/bin/atrium-patch-api-reference.rb \
+ && rm -f /usr/local/bin/atrium-patch-api-reference.rb
+
+# Swap the remaining off-brand inline-SVG Tabler icons (rendered as ERB partials in
+# app/views/icons/_*.html.erb) for Keyring brand glyphs: the markdown/email-template
+# editor toolbar (bold/italic/underline/link/undo/redo) and the "Sign Yourself"
+# button pen icon. ERB-only (no .gz regen); fails the build if an anchor is gone.
+COPY --chown=root:root patches/patch-editor-icons.rb /usr/local/bin/atrium-patch-editor-icons.rb
+RUN ruby /usr/local/bin/atrium-patch-editor-icons.rb \
+ && rm -f /usr/local/bin/atrium-patch-editor-icons.rb
+
+# De-upsell: strip DocuSeal's commercial chrome from the self-hosted admin UI — the
+# settings Plans/Pro + Console nav items, DocuSeal's own GitHub button, the
+# Personalization "Company Logo" Pro upsell, the "DocuSeal Trusted Signature" locked
+# row, and the navbar Console item + Upgrade button. Idempotent; fails the build if a
+# target view is missing or all anchors vanished. Does NOT touch product_name, the
+# §7(b) "Powered by DocuSeal" notice, or our §13 keyring-docsign source link.
+COPY --chown=root:root patches/patch-remove-upsell.rb /usr/local/bin/atrium-patch-remove-upsell.rb
+RUN ruby /usr/local/bin/atrium-patch-remove-upsell.rb \
+ && rm -f /usr/local/bin/atrium-patch-remove-upsell.rb
 
 # Final user/entrypoint/cmd/port are intentionally inherited from the base image.

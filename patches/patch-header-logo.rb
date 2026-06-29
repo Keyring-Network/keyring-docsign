@@ -1,10 +1,15 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# ATRIUM PATCH: rebrand the signer-facing page HEADER to Keyring Docsign — swap
-# the DocuSeal logo mark for the Keyring app icon (served at /keyring-mark.png by
-# the brand assets this image copies into /app/public) and change the product
-# name shown in the header to "Keyring Docsign".
+# ATRIUM PATCH: rebrand the signer-facing page HEADER to the Keyring wordmark —
+# replace the DocuSeal logo render with the Keyring wordmark image (served at
+# /keyring-logo.svg by the brand assets this image copies into /app/public) and
+# REMOVE the separate product-name text element entirely. The result on both the
+# submit_form and start_form headers is just the wordmark, no product-name text.
+#
+# The product-name text element is replaced by an HTML comment sentinel
+# (<!--keyring-wordmark-->) rather than an empty string, so include?(sentinel)
+# can detect an already-applied patch and stay idempotent across rebuilds.
 #
 # IMPORTANT (AGPL §7(b)): this is HEADER BRANDING only. It does NOT touch the
 # "Powered by DocuSeal" attribution, which lives in a separate partial
@@ -14,18 +19,17 @@
 # Fails the build if the upstream header markup changed (so a version bump can't
 # silently leave the DocuSeal header in place).
 
+WORDMARK = %(<img src="/keyring-logo.svg" alt="Keyring" class="h-8 md:h-10 w-auto" />)
+SENTINEL = '<!--keyring-wordmark-->'
+
 EDITS = {
   '/app/app/views/submit_form/_docuseal_logo.html.erb' => [
-    ["<%= render 'shared/logo', class: 'w-9 h-9 md:w-12 md:h-12' %>",
-     %(<img src="/keyring-mark.png" alt="Keyring Docsign" class="w-9 h-9 md:w-12 md:h-12 rounded-md" />)],
-    ['<span><%= Docuseal.product_name %></span>',
-     '<span>Keyring Docsign</span>'],
+    ["<%= render 'shared/logo', class: 'w-9 h-9 md:w-12 md:h-12' %>", WORDMARK],
+    ['<span><%= Docuseal.product_name %></span>', SENTINEL],
   ],
   '/app/app/views/start_form/_docuseal_logo.html.erb' => [
-    ["<%= render 'shared/logo', width: '50px', height: '50px' %>",
-     %(<img src="/keyring-mark.png" alt="Keyring Docsign" width="50" height="50" class="rounded-lg" />)],
-    ['<h1 class="text-5xl font-bold text-center">DocuSeal</h1>',
-     '<h1 class="text-5xl font-bold text-center">Keyring Docsign</h1>'],
+    ["<%= render 'shared/logo', width: '50px', height: '50px' %>", WORDMARK],
+    ['<h1 class="text-5xl font-bold text-center">DocuSeal</h1>', SENTINEL],
   ],
 }.freeze
 
@@ -45,4 +49,4 @@ end
 abort 'patch-header-logo: attribution partial unexpectedly altered' \
   unless File.read('/app/app/views/shared/_powered_by.html.erb').include?('Docuseal.product_name')
 
-warn 'patch-header-logo: OK — header rebranded to Keyring Docsign (attribution intact)'
+warn 'patch-header-logo: OK — header rebranded to Keyring wordmark only (attribution intact)'

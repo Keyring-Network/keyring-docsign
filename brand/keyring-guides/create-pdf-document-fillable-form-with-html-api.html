@@ -1,0 +1,999 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" />
+    <title>Create PDF document fillable form with HTML — Keyring Docsign</title>
+    <style>
+      @font-face {
+        font-family: "Robin Pro";
+        font-weight: 700;
+        font-style: normal;
+        font-display: swap;
+        src:
+          url("/brand-fonts/robin-bold-pro.woff2") format("woff2"),
+          url("/brand-fonts/robin-bold-pro.woff") format("woff");
+      }
+      @font-face {
+        font-family: "Robin Pro";
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+        src:
+          url("/brand-fonts/robin-regular-pro.woff2") format("woff2"),
+          url("/brand-fonts/robin-regular-pro.woff") format("woff");
+      }
+
+      :root {
+        --cream: #f4f1ea;
+        --ink: #1a1410;
+        --blue: #2c6fe0;
+        --amber: #f8a028;
+        --code-bg: #ebe7de;
+        --muted: #6b6258;
+        --hair: #d8d2c6;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        -webkit-text-size-adjust: 100%;
+      }
+
+      body {
+        margin: 0;
+        background: var(--cream);
+        color: var(--ink);
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        font-size: 17px;
+        line-height: 1.65;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .article {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 48px 20px 96px;
+      }
+
+      h1,
+      h2,
+      h3 {
+        font-family:
+          "Robin Pro",
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          Roboto,
+          Helvetica,
+          Arial,
+          sans-serif;
+        font-weight: 700;
+        color: var(--ink);
+        line-height: 1.2;
+      }
+
+      h1 {
+        font-size: 2rem;
+        margin: 0 0 1.25rem;
+      }
+
+      h2 {
+        font-size: 1.5rem;
+        margin: 2.5rem 0 0.75rem;
+        padding-top: 0.5rem;
+      }
+
+      h3 {
+        font-size: 1.1rem;
+        margin: 1.8rem 0 0.5rem;
+      }
+
+      .step {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        margin: 2.75rem 0 0.75rem;
+      }
+      .step h2 {
+        margin: 0;
+      }
+      .step-num {
+        flex: 0 0 auto;
+        width: 1.9rem;
+        height: 1.9rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--ink);
+        color: var(--cream);
+        font-family: "Robin Pro", sans-serif;
+        font-weight: 700;
+        font-size: 1rem;
+      }
+
+      p {
+        margin: 0.75rem 0;
+      }
+
+      a {
+        color: var(--blue);
+        text-decoration: underline;
+      }
+
+      .lead {
+        font-size: 1.2rem;
+        font-weight: 600;
+        margin: 1.5rem 0 0.25rem;
+      }
+
+      code {
+        font-family:
+          "SF Mono", "SFMono-Regular", ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+        font-size: 0.9em;
+        background: var(--code-bg);
+        color: var(--ink);
+        padding: 0.1em 0.35em;
+      }
+
+      pre {
+        background: var(--code-bg);
+        color: var(--ink);
+        padding: 1rem 1.1rem;
+        overflow: auto;
+        margin: 0;
+        line-height: 1.5;
+      }
+      pre code {
+        background: transparent;
+        padding: 0;
+        font-size: 0.85rem;
+        white-space: pre;
+      }
+
+      ul,
+      ol {
+        padding-left: 1.4rem;
+        margin: 0.75rem 0;
+      }
+      li {
+        margin: 0.3rem 0;
+      }
+      ul.attrs {
+        list-style: disc;
+      }
+      ul.subattrs {
+        list-style: none;
+        padding-left: 1rem;
+      }
+      ul.subattrs > li::before {
+        content: "\2013\00a0";
+      }
+
+      .toc {
+        border-left: 3px solid var(--blue);
+        padding: 0.25rem 0 0.25rem 1rem;
+        margin: 0 0 2rem;
+      }
+      .toc ol {
+        margin: 0;
+      }
+
+      .badge {
+        display: inline-block;
+        background: var(--code-bg);
+        color: var(--ink);
+        font-family: "SF Mono", "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
+        font-size: 0.8em;
+        padding: 0.05em 0.45em;
+        margin: 0 0.05em;
+        border: 1px solid var(--hair);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 1.25rem 0;
+        font-size: 0.95rem;
+      }
+      th,
+      td {
+        border: 1px solid var(--hair);
+        padding: 0.5rem 0.7rem;
+        text-align: left;
+        vertical-align: top;
+      }
+      td code {
+        background: transparent;
+        padding: 0;
+      }
+      tbody tr:nth-child(odd) {
+        background: rgba(0, 0, 0, 0.02);
+      }
+
+      .code-samples {
+        margin: 1.5rem 0;
+      }
+      .code-sample {
+        margin: 0 0 1.5rem;
+      }
+      .code-lang {
+        font-family: "Robin Pro", sans-serif;
+        font-weight: 700;
+        font-size: 0.8rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--cream);
+        background: var(--ink);
+        padding: 0.4rem 0.8rem;
+      }
+
+      .tag-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+        margin: 1.5rem 0;
+      }
+      .tag-grid pre {
+        height: 100%;
+      }
+
+      .callout {
+        border: 1px solid var(--hair);
+        border-left: 3px solid var(--amber);
+        padding: 0.75rem 1rem;
+        margin: 1.25rem 0;
+        background: rgba(248, 160, 40, 0.06);
+      }
+
+      img {
+        max-width: 100%;
+        height: auto;
+      }
+
+      .provenance {
+        margin-top: 4rem;
+        padding-top: 1.25rem;
+        border-top: 1px solid var(--hair);
+        color: var(--muted);
+        font-size: 0.9rem;
+        font-style: italic;
+      }
+
+      @media (max-width: 520px) {
+        body {
+          font-size: 16px;
+        }
+        h1 {
+          font-size: 1.65rem;
+        }
+        .article {
+          padding: 32px 16px 72px;
+        }
+        .tag-grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="article">
+      <h1>Create PDF document fillable form with HTML</h1>
+
+      <nav class="toc" aria-label="Contents">
+        <ol>
+          <li><a href="#html-field-tags">HTML field tags</a></li>
+          <li><a href="#creating-html-layout">Creating HTML layout</a></li>
+          <li><a href="#adding-header-and-footer">Adding header and footer</a></li>
+          <li><a href="#send-html-to-the-api">Send HTML to the API</a></li>
+        </ol>
+      </nav>
+
+      <p class="lead">Prerequisites:</p>
+      <p>
+        <b>Obtain an API key:</b> open your Keyring Docsign admin settings and create an API key for
+        your self-hosted instance.
+      </p>
+
+      <section id="html-field-tags">
+        <div class="step">
+          <span class="step-num">1</span>
+          <h2>HTML field tags</h2>
+        </div>
+
+        <p>
+          HTML is a universal tool for building dynamic PDF forms with ease. Using custom tags like
+          <code>&lt;text-field&gt;</code>, <code>&lt;signature-field&gt;</code>, and other 9 field
+          types. These tags, coupled with the style attribute, enable developers to precisely define
+          the width and height of form fields. For instance, utilizing HTML tags within your HTML
+          structure grants you granular control over each element's positioning and dimensions. This
+          level of customization ensures that the final form aligns perfectly with your design
+          requirements.
+        </p>
+
+        <p>HTML field tags can contain the following attributes:</p>
+
+        <ul class="attrs">
+          <li>
+            <code><b>name</b></code
+            >: Name of the field in the template.
+          </li>
+          <li>
+            <code><b>role</b></code
+            >: signer role name. Specify different names in case the document contains multiple
+            signing parties with their own set of fields.
+          </li>
+          <li>
+            <code><b>default</b></code
+            >: default field value to be used in the template.
+          </li>
+          <li>
+            <code><b>required</b></code
+            >: set <span class="badge">false</span> to make the field optional and skippable.
+            <span class="badge">true</span> by default.
+          </li>
+          <li>
+            <code><b>readonly</b></code
+            >: set <span class="badge">true</span> to make it impossible for the signer to edit the
+            pre-filled field value. <span class="badge">false</span> by default.
+          </li>
+          <li>
+            <code><b>title</b></code
+            >: field title shown instead of the field name in the signing interface.
+          </li>
+          <li>
+            <code><b>description</b></code
+            >: the field description displayed after the field name or title in the signing
+            interface.
+          </li>
+          <li>
+            <code><b>option</b></code
+            >: option value for <span class="badge">multi-select</span> and
+            <span class="badge">radio</span> field types. Fields with the same
+            <span class="badge">name</span> are grouped into radio and multi-select groups with
+            passed option values.
+          </li>
+          <li>
+            <code><b>condition</b></code
+            >: <span class="badge">FieldName:value</span> to show the field only if the condition is
+            met for the value in other field. Pass only <span class="badge">FieldName</span> to set
+            a condition for a non-empty field.
+          </li>
+          <li>
+            <code><b>options</b></code
+            >: comma separated list of options for <span class="badge">select</span> field type.
+          </li>
+          <li>
+            <code><b>pattern</b></code
+            >: HTML field validation pattern string based on the MDN HTML <code>pattern</code>
+            attribute specification.
+          </li>
+          <li>
+            <code><b>format</b></code
+            >: the data format for date and signature fields. Possible values depend on the field
+            type:
+            <ul class="subattrs">
+              <li>
+                <b>date field</b> can be, for example:
+                <span class="badge">DD/MM/YYYY</span> (Default:
+                <span class="badge">MM/DD/YYYY</span>)
+              </li>
+              <li>
+                <b>signature field</b> can accept only: <span class="badge">drawn</span>,
+                <span class="badge">typed</span>, <span class="badge">drawn_or_typed</span>,
+                <span class="badge">upload</span>. (Default:
+                <span class="badge">drawn_or_typed</span>)
+              </li>
+              <li>
+                <b>number field</b> can accept: <span class="badge">usd</span>,
+                <span class="badge">eur</span>, <span class="badge">gbp</span> currency formats.
+              </li>
+            </ul>
+          </li>
+          <li>
+            <code><b>min</b></code
+            >: Minimum allowed number value or date depending on field type.
+          </li>
+          <li>
+            <code><b>max</b></code
+            >: Maximum allowed number value or date depending on field type.
+          </li>
+          <li>
+            <code><b>font</b></code
+            >: font name to be used in the field. Can accept <span class="badge">Times</span>,
+            <span class="badge">Helvetica</span> or <span class="badge">Courier</span> PDF default
+            fonts to be used for the field font.
+          </li>
+          <li>
+            <code><b>font-size</b></code
+            >: font size of the text value. This attribute is optional, default font size will be
+            calculated based on the field height by default.
+          </li>
+          <li>
+            <code><b>font-type</b></code
+            >: font type to be used in the field. Can accept <span class="badge">bold</span>,
+            <span class="badge">italic</span> or <span class="badge">bold_italic</span> font types
+            to be used for the field value.
+          </li>
+          <li>
+            <code><b>color</b></code
+            >: <span class="badge">blue</span> or <span class="badge">red</span> color of the text
+            value or signature. This attribute is optional, default
+            <span class="badge">black</span> color is used when not specified.
+          </li>
+          <li>
+            <code><b>align</b></code
+            >: Horizontal alignment of the text value. This attribute is optional, with possible
+            values being <span class="badge">left</span>, <span class="badge">center</span>, or
+            <span class="badge">right</span>. Default is <span class="badge">left</span> when not
+            specified.
+          </li>
+          <li>
+            <code><b>valign</b></code
+            >: Vertical alignment of the text value. This attribute is optional, with possible
+            values being <span class="badge">top</span>, <span class="badge">center</span>, or
+            <span class="badge">bottom</span>. Default is <span class="badge">center</span> when not
+            specified.
+          </li>
+          <li>
+            <code><b>mask</b></code
+            >: set <span class="badge">true</span> to make sensitive data masked on the document.
+            <span class="badge">false</span> by default.
+          </li>
+          <li>
+            <code><b>method</b></code
+            >: set <span class="badge">aes</span> or <span class="badge">qes</span> identity
+            verification field method.
+          </li>
+        </ul>
+
+        <p>HTML field tags and example usage:</p>
+
+        <div class="tag-grid">
+          <pre><code>&lt;text-field&gt;
+&lt;/text-field&gt;</code></pre>
+          <pre><code>&lt;signature-field&gt;
+&lt;/signature-field&gt;</code></pre>
+          <pre><code>&lt;date-field name="Date"&gt;
+&lt;/date-field&gt;</code></pre>
+          <pre><code>&lt;image-field name="Photo"&gt;
+&lt;/image-field&gt;</code></pre>
+          <pre><code>&lt;initials-field&gt;
+&lt;/initials-field&gt;</code></pre>
+          <pre><code>&lt;phone-field name="Phone"&gt;
+&lt;/phone-field&gt;</code></pre>
+          <pre><code>&lt;stamp-field readonly="true"&gt;
+&lt;/stamp-field&gt;</code></pre>
+          <pre><code>&lt;file-field name="Resume"&gt;
+&lt;/file-field&gt;</code></pre>
+          <pre><code>&lt;checkbox-field&gt;
+&lt;/checkbox-field&gt;</code></pre>
+          <pre><code>&lt;radio-field
+  options="opt1,opt2"&gt;
+&lt;/radio-field&gt;</code></pre>
+          <pre><code>&lt;select-field
+  options="opt1,opt2"&gt;
+&lt;/select-field&gt;</code></pre>
+          <pre><code>&lt;multi-select-field
+  options="opt1,opt2"&gt;
+&lt;/multi-select-field&gt;</code></pre>
+          <pre><code>&lt;payment-field
+  price="100" currency="USD"&gt;
+&lt;/payment-field&gt;</code></pre>
+          <pre><code>&lt;verification-field
+  method="aes"&gt;
+&lt;/verification-field&gt;</code></pre>
+        </div>
+      </section>
+
+      <section id="creating-html-layout">
+        <div class="step">
+          <span class="step-num">2</span>
+          <h2>Creating HTML layout</h2>
+        </div>
+
+        <p>
+          To begin crafting PDF document templates, start by creating a structured HTML,
+          incorporating these custom field tags. Use the Chrome print preview feature to get a
+          real-time visualization of the document appearance as a PDF.
+        </p>
+        <p>
+          Custom CSS, whether embedded inline or linked externally, can be used to refine the visual
+          design of the document.
+        </p>
+
+        <div class="code-samples">
+          <figure class="code-sample">
+            <figcaption class="code-lang">HTML</figcaption>
+            <pre><code>&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+  &lt;head&gt;
+    &lt;meta charset="UTF-8"&gt;
+    &lt;title&gt;Rental Agreement&lt;/title&gt;
+  &lt;/head&gt;
+  &lt;body&gt;
+    &lt;div
+      style="width: 80%; margin: 0 auto; padding: 20px; border: 1px solid #ccc;"&gt;
+      &lt;div style="text-align: center;  margin-bottom: 20px;"&gt;
+        &lt;h2&gt;Rental Agreement&lt;/h2&gt;
+      &lt;/div&gt;
+      &lt;p&gt;This Rental Agreement (the "Agreement") is made and entered into by and
+        between:&lt;/p&gt;
+      &lt;p style="display: flex; align-items: center;"&gt;
+        &lt;span&gt;Party A: &lt;/span&gt;
+        &lt;text-field
+          name="Full Name"
+          role="Property Owner"
+          style="width: 160px; height: 20px; display: inline-block;"&gt;
+        &lt;/text-field&gt;
+      &lt;/p&gt;
+      &lt;p&gt;and&lt;/p&gt;
+      &lt;p style="display: flex; align-items: center;"&gt;
+        &lt;span&gt;Party B: &lt;/span&gt;
+        &lt;text-field
+          name="Full Name"
+          role="Renter"
+          style="width: 160px; height: 20px; display: inline-block;"&gt;
+        &lt;/text-field&gt;
+      &lt;/p&gt;
+      &lt;p&gt;...&lt;/p&gt;
+      &lt;div
+        style="display: flex; justify-content: space-between; margin-top: 50px;"&gt;
+        &lt;div style="text-align: left;"&gt;
+          &lt;p style="display: flex; align-items: center;"&gt;
+            &lt;text-field
+              name="Full Name"
+              role="Property Owner"
+              style="width: 160px; height: 20px; display: inline-block;"&gt;
+            &lt;/text-field&gt;
+          &lt;/p&gt;
+          &lt;p&gt;Party A&lt;/p&gt;
+          &lt;p style="display: flex; align-items: center;"&gt;
+            &lt;span&gt;Date: &lt;/span&gt;
+            &lt;date-field
+              name="Date"
+              role="Property Owner"
+              style="width: 100px; height: 20px; display: inline-block;"&gt;
+            &lt;/date-field&gt;
+          &lt;/p&gt;
+          &lt;signature-field
+            name="Property Owner's Signature"
+            role="Property Owner"
+            style="width: 160px; height: 80px; display: inline-block;"&gt;
+          &lt;/signature-field&gt;
+        &lt;/div&gt;
+        &lt;div style="text-align: left;"&gt;
+          &lt;p style="display: flex; align-items: center;"&gt;
+            &lt;text-field
+              name="Full Name"
+              role="Renter"
+              style="width: 160px; height: 20px; display: inline-block;"&gt;
+            &lt;/text-field&gt;
+          &lt;/p&gt;
+          &lt;p&gt;Party B (Renter)&lt;/p&gt;
+          &lt;p style="display: flex; align-items: center;"&gt;
+            &lt;span&gt;Date: &lt;/span&gt;
+            &lt;date-field
+              name="Date"
+              role="Renter"
+              style="width: 100px; height: 20px; display: inline-block;"&gt;
+            &lt;/date-field&gt;
+          &lt;/p&gt;
+          &lt;signature-field
+            name="Renter's Signature"
+            role="Renter"
+            style="width: 160px; height: 80px; display: inline-block;"&gt;
+          &lt;/signature-field&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/body&gt;
+&lt;/html&gt;</code></pre>
+          </figure>
+        </div>
+      </section>
+
+      <section id="adding-header-and-footer">
+        <div class="step">
+          <span class="step-num">3</span>
+          <h2>Adding header and footer (optional)</h2>
+        </div>
+
+        <p>
+          Additionally, it's possible to add headers and footers to every page using the
+          <code>html_header</code> and <code>html_footer</code> parameters.
+        </p>
+        <p>
+          Use special HTML tags to add the page number and total pages in the header or footer:
+          <code>&lt;span class="pageNumber"&gt;&lt;/span&gt;</code>,
+          <code>&lt;span class="totalPages"&gt;&lt;/span&gt;</code>.
+        </p>
+
+        <div class="code-samples">
+          <figure class="code-sample">
+            <figcaption class="code-lang">HTML</figcaption>
+            <pre><code>&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+  &lt;head&gt;
+    &lt;style&gt;
+      body { margin: auto 10px; font-size: 11pt }
+    &lt;/style&gt;
+  &lt;/head&gt;
+  &lt;body&gt;
+    &lt;p&gt;&lt;span class="pageNumber"&gt;&lt;/span&gt; of &lt;span class="totalPages"&gt;&lt;/span&gt;&lt;/p&gt;
+  &lt;/body&gt;
+&lt;/html&gt;</code></pre>
+          </figure>
+        </div>
+      </section>
+
+      <section id="send-html-to-the-api">
+        <div class="step">
+          <span class="step-num">4</span>
+          <h2>Send HTML to the API</h2>
+        </div>
+
+        <p>
+          Use <code>POST https://your-keyring-docsign-host/submissions/html</code> API to create a
+          one-off submission request document from the given HTML.
+        </p>
+
+        <p>
+          API request body should contain JSON payload with <code>"html": '...'</code> string value.
+        </p>
+
+        <p class="lead">Learn more:</p>
+        <p>
+          See the REST API reference for your Keyring Docsign instance, and the notes on styling the
+          document page with CSS, in your self-hosted documentation.
+        </p>
+
+        <div class="code-samples">
+          <figure class="code-sample">
+            <figcaption class="code-lang">JavaScript</figcaption>
+            <pre><code>const docuseal = require('@docuseal/api');
+
+docuseal.configure({ key: 'API_KEY', url: 'https://your-keyring-docsign-host' });
+
+const html = '&lt;!DOCTYPE html&gt;...';
+const html_header = '&lt;!DOCTYPE html&gt;...';
+const html_footer = '&lt;!DOCTYPE html&gt;...';
+
+const submission = await docuseal.createSubmissionFromHtml({
+  name: 'Rental Agreement',
+  documents: [
+    {
+      name: 'rental-agreement',
+      html: html,
+      html_header: html_header,
+      html_footer: html_footer,
+      size: 'A4'
+  ],
+  submitters: [
+    {
+      role: 'First Party',
+      email: 'john.doe@example.com'
+    }
+  ]
+});</code></pre>
+          </figure>
+          <figure class="code-sample">
+            <figcaption class="code-lang">TypeScript</figcaption>
+            <pre><code>import docuseal from '@docuseal/api';
+
+docuseal.configure({ key: 'API_KEY', url: 'https://your-keyring-docsign-host' });
+
+const html = '&lt;!DOCTYPE html&gt;...';
+const html_header = '&lt;!DOCTYPE html&gt;...';
+const html_footer = '&lt;!DOCTYPE html&gt;...';
+
+const submission = await docuseal.createSubmissionFromHtml({
+  name: 'Rental Agreement',
+  documents: [
+    {
+      name: 'rental-agreement',
+      html: html,
+      html_header: html_header,
+      html_footer: html_footer,
+      size: 'A4'
+  ],
+  submitters: [
+    {
+      role: 'First Party',
+      email: 'john.doe@example.com'
+    }
+  ]
+});</code></pre>
+          </figure>
+          <figure class="code-sample">
+            <figcaption class="code-lang">Python</figcaption>
+            <pre><code>from docuseal import docuseal
+
+docuseal.key = "API_KEY"
+docuseal.url = "https://your-keyring-docsign-host"
+
+html = '&lt;!DOCTYPE html&gt;...';
+html_header = '&lt;!DOCTYPE html&gt;...';
+html_footer = '&lt;!DOCTYPE html&gt;...';
+
+submission = docuseal.create_submission_from_html({
+  "name": "Rental Agreement",
+  "documents": [
+    {
+      "name": "rental-agreement",
+      "html": html,
+      "html_header": html_header,
+      "html_footer": html_footer,
+      "size": "A4"
+    }
+  ],
+  "submitters": [
+    {
+      "role": "First Party",
+      "email": "john.doe@example.com"
+    }
+  ]
+})</code></pre>
+          </figure>
+          <figure class="code-sample">
+            <figcaption class="code-lang">Ruby</figcaption>
+            <pre><code>require "docuseal"
+
+Docuseal.key = ENV["DOCUSEAL_API_KEY"]
+Docuseal.url = "https://your-keyring-docsign-host"
+
+html = '&lt;!DOCTYPE html&gt;...';
+html_header = '&lt;!DOCTYPE html&gt;...';
+html_footer = '&lt;!DOCTYPE html&gt;...';
+
+submission = Docuseal.create_submission_from_html({
+  name: 'Rental Agreement',
+  documents: [
+    {
+      name: 'rental-agreement',
+      html: html,
+      html_header: html_header,
+      html_footer: html_footer,
+      size: 'A4'
+    }
+  ],
+  submitters: [
+    {
+      role: 'First Party',
+      email: 'john.doe@example.com'
+    }
+  ]
+})</code></pre>
+          </figure>
+          <figure class="code-sample">
+            <figcaption class="code-lang">PHP</figcaption>
+            <pre><code>$docuseal = new DocusealApi('API_KEY', 'https://your-keyring-docsign-host');
+
+$html = '&lt;!DOCTYPE html&gt;...';
+$html_header = '&lt;!DOCTYPE html&gt;...';
+$html_footer = '&lt;!DOCTYPE html&gt;...';
+
+$submission = $docuseal-&gt;createSubmissionFromHtml([
+  'name' =&gt; 'Rental Agreement',
+  'documents' =&gt; [
+    [
+      'name' =&gt; 'rental-agreement',
+      'html' =&gt; $html,
+      'html_header' =&gt; $html_header,
+      'html_footer' =&gt; $html_footer,
+      'size' =&gt; 'A4'
+    ]
+  ],
+  'submitters' =&gt; [
+    [
+      'role' =&gt; 'First Party',
+      'email' =&gt; 'john.doe@example.com'
+    ]
+  ]
+]);</code></pre>
+          </figure>
+          <figure class="code-sample">
+            <figcaption class="code-lang">Java</figcaption>
+            <pre><code>import okhttp3.*;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.IOException;
+
+public class DocusealSubmissionFromHtml {
+
+    private static final String API_KEY = "API_KEY";
+    private static final String API_URL = "https://your-keyring-docsign-host/submissions/html";
+
+    public static void main(String[] args) {
+        OkHttpClient client = new OkHttpClient();
+
+        String html = "&lt;!DOCTYPE html&gt;...";
+        String htmlHeader = "&lt;!DOCTYPE html&gt;...";
+        String htmlFooter = "&lt;!DOCTYPE html&gt;...";
+
+        JSONObject document = new JSONObject();
+        document.put("name", "rental-agreement");
+        document.put("html", html);
+        document.put("html_header", htmlHeader);
+        document.put("html_footer", htmlFooter);
+        document.put("size", "A4");
+
+        JSONArray documents = new JSONArray();
+        documents.put(document);
+
+        JSONObject submitter = new JSONObject();
+        submitter.put("role", "First Party");
+        submitter.put("email", "john.doe@example.com");
+
+        JSONArray submitters = new JSONArray();
+        submitters.put(submitter);
+
+        JSONObject requestBodyJson = new JSONObject();
+        requestBodyJson.put("name", "Rental Agreement");
+        requestBodyJson.put("documents", documents);
+        requestBodyJson.put("submitters", submitters);
+
+        RequestBody body = RequestBody.create(
+            requestBodyJson.toString(),
+            MediaType.parse("application/json")
+        );
+
+        Request request = new Request.Builder()
+            .url(API_URL)
+            .post(body)
+            .addHeader("X-Auth-Token", API_KEY)
+            .addHeader("Content-Type", "application/json")
+            .build();
+
+        client.newCall(request).enqueue(new Callback() {
+            @Override
+            public void onFailure(Call call, IOException e) {
+                System.err.println("Request failed: " + e.getMessage());
+            }
+
+            @Override
+            public void onResponse(Call call, Response response) throws IOException {
+                if (response.isSuccessful()) {
+                    String responseBody = response.body().string();
+                    JSONObject result = new JSONObject(responseBody);
+                    System.out.println("Submission created:");
+                }
+            }
+        });
+    }
+}</code></pre>
+          </figure>
+          <figure class="code-sample">
+            <figcaption class="code-lang">C#</figcaption>
+            <pre><code>using System;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Threading.Tasks;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+
+class Program
+{
+    private static readonly string API_KEY = "API_KEY";
+
+    static async Task Main(string[] args)
+    {
+        using (var client = new HttpClient())
+        {
+            var url = "https://your-keyring-docsign-host/submissions/html";
+
+            var data = new
+            {
+                name = "Rental Agreement",
+                documents = new[]
+                {
+                    new {
+                        name = "rental-agreement",
+                        html = "&lt;!DOCTYPE html&gt;...",
+                        html_header = "&lt;!DOCTYPE html&gt;...",
+                        html_footer = "&lt;!DOCTYPE html&gt;...",
+                        size = "A4"
+                    }
+                },
+                submitters = new[]
+                {
+                    new {
+                        role = "First Party",
+                        email = "john.doe@example.com"
+                    }
+                }
+            };
+
+            var json = JsonConvert.SerializeObject(data);
+            var content = new StringContent(json, Encoding.UTF8, "application/json");
+
+            client.DefaultRequestHeaders.Add("X-Auth-Token", API_KEY);
+
+            var response = await client.PostAsync(url, content);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var responseString = await response.Content.ReadAsStringAsync();
+                var result = JObject.Parse(responseString);
+                Console.WriteLine(result.ToString());
+            }
+            else
+            {
+                Console.WriteLine($"Error: {response.StatusCode} {response.ReasonPhrase}");
+            }
+        }
+    }
+}</code></pre>
+          </figure>
+          <figure class="code-sample">
+            <figcaption class="code-lang">Go</figcaption>
+            <pre><code>package main
+
+import (
+  "fmt"
+  "log"
+  "github.com/go-resty/resty/v2"
+)
+
+func main() {
+  client := resty.New()
+
+  body := map[string]interface{}{
+    "name": "Rental Agreement",
+    "documents": []map[string]interface{}{
+      {
+        "name":        "rental-agreement",
+        "html":        "&lt;!DOCTYPE html&gt;...",
+        "html_header": "&lt;!DOCTYPE html&gt;...",
+        "html_footer": "&lt;!DOCTYPE html&gt;...",
+        "size":        "A4",
+      },
+    },
+    "submitters": []map[string]interface{}{
+      {
+        "role":  "First Party",
+        "email": "john.doe@example.com",
+      },
+    },
+  }
+
+  resp, err := client.R().
+    SetHeader("X-Auth-Token", "API_KEY").
+    SetHeader("Content-Type", "application/json").
+    SetBody(body).
+    Post("https://your-keyring-docsign-host/submissions/html")
+
+  if err != nil {
+    log.Fatalf("Request failed: %v", err)
+  }
+
+  if resp.IsSuccess() {
+    fmt.Println(resp.String())
+  } else {
+    fmt.Printf("Error: %d %s\n", resp.StatusCode(), resp.Status())
+  }
+}</code></pre>
+          </figure>
+          <figure class="code-sample">
+            <figcaption class="code-lang">cURL</figcaption>
+            <pre><code>curl --request POST \
+  --url https://your-keyring-docsign-host/submissions/html \
+  --header 'X-Auth-Token: API_KEY' \
+  --header 'content-type: application/json' \
+  --data '{"name":"Rental Agreement","documents":[{"name":"rental-agreement","html":"&lt;!DOCTYPE html&gt;...","html_header":"&lt;!DOCTYPE html&gt;...","html_footer":"&lt;!DOCTYPE html&gt;...","size":"A4"}],"submitters":[{"role":"First Party","email":"john.doe@example.com"}]}'</code></pre>
+          </figure>
+        </div>
+      </section>
+
+      <p class="provenance">
+        Adapted from the DocuSeal open-source guides for self-hosted Keyring Docsign.
+      </p>
+    </main>
+  </body>
+</html>

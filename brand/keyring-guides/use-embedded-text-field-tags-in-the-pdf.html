@@ -1,0 +1,859 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" />
+    <title>
+      Use embedded text field tags in the PDF to create a fillable form — Keyring Docsign
+    </title>
+    <style>
+      @font-face {
+        font-family: "Robin Pro";
+        font-weight: 700;
+        font-style: normal;
+        font-display: swap;
+        src:
+          url("/brand-fonts/robin-bold-pro.woff2") format("woff2"),
+          url("/brand-fonts/robin-bold-pro.woff") format("woff");
+      }
+      @font-face {
+        font-family: "Robin Pro";
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+        src:
+          url("/brand-fonts/robin-regular-pro.woff2") format("woff2"),
+          url("/brand-fonts/robin-regular-pro.woff") format("woff");
+      }
+
+      :root {
+        --cream: #f4f1ea;
+        --ink: #1a1410;
+        --blue: #2c6fe0;
+        --amber: #f8a028;
+        --code-bg: #ebe7de;
+        --muted: #6b6258;
+        --hair: #d8d2c6;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        -webkit-text-size-adjust: 100%;
+      }
+
+      body {
+        margin: 0;
+        background: var(--cream);
+        color: var(--ink);
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        font-size: 17px;
+        line-height: 1.65;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .article {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 48px 20px 96px;
+      }
+
+      h1,
+      h2,
+      h3 {
+        font-family:
+          "Robin Pro",
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          Roboto,
+          Helvetica,
+          Arial,
+          sans-serif;
+        font-weight: 700;
+        color: var(--ink);
+        line-height: 1.2;
+      }
+
+      h1 {
+        font-size: 2rem;
+        margin: 0 0 1.25rem;
+      }
+
+      h2 {
+        font-size: 1.5rem;
+        margin: 2.5rem 0 0.75rem;
+        padding-top: 0.5rem;
+      }
+
+      .step {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        margin: 2.75rem 0 0.75rem;
+      }
+      .step h2 {
+        margin: 0;
+      }
+      .step-num {
+        flex: 0 0 auto;
+        width: 1.9rem;
+        height: 1.9rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--ink);
+        color: var(--cream);
+        font-family: "Robin Pro", sans-serif;
+        font-weight: 700;
+        font-size: 1rem;
+      }
+
+      p {
+        margin: 0.75rem 0;
+      }
+
+      a {
+        color: var(--blue);
+        text-decoration: underline;
+      }
+
+      .lead {
+        font-size: 1.2rem;
+        font-weight: 600;
+        margin: 1.5rem 0 0.25rem;
+      }
+
+      code {
+        font-family:
+          "SF Mono", "SFMono-Regular", ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+        font-size: 0.9em;
+        background: var(--code-bg);
+        color: var(--ink);
+        padding: 0.1em 0.35em;
+      }
+
+      pre {
+        background: var(--code-bg);
+        color: var(--ink);
+        padding: 1rem 1.1rem;
+        overflow: auto;
+        margin: 0;
+        line-height: 1.5;
+      }
+      pre code {
+        background: transparent;
+        padding: 0;
+        font-size: 0.85rem;
+        white-space: pre;
+      }
+
+      ul,
+      ol {
+        padding-left: 1.4rem;
+        margin: 0.75rem 0;
+      }
+      li {
+        margin: 0.3rem 0;
+      }
+      ul.attrs {
+        list-style: disc;
+      }
+      ul.subattrs {
+        list-style: none;
+        padding-left: 1rem;
+      }
+      ul.subattrs > li::before {
+        content: "\2013\00a0";
+      }
+
+      .toc {
+        border-left: 3px solid var(--blue);
+        padding: 0.25rem 0 0.25rem 1rem;
+        margin: 0 0 2rem;
+      }
+      .toc ol {
+        margin: 0;
+      }
+
+      .badge {
+        display: inline-block;
+        background: var(--code-bg);
+        color: var(--ink);
+        font-family: "SF Mono", "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
+        font-size: 0.8em;
+        padding: 0.05em 0.45em;
+        margin: 0 0.05em;
+        border: 1px solid var(--hair);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 1.25rem 0;
+        font-size: 0.95rem;
+      }
+      th,
+      td {
+        border: 1px solid var(--hair);
+        padding: 0.5rem 0.7rem;
+        text-align: left;
+        vertical-align: top;
+      }
+      td code {
+        background: transparent;
+        padding: 0;
+      }
+      tbody tr:nth-child(odd) {
+        background: rgba(0, 0, 0, 0.02);
+      }
+
+      .code-samples {
+        margin: 1.5rem 0;
+      }
+      .code-sample {
+        margin: 0 0 1.5rem;
+      }
+      .code-lang {
+        font-family: "Robin Pro", sans-serif;
+        font-weight: 700;
+        font-size: 0.8rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--cream);
+        background: var(--ink);
+        padding: 0.4rem 0.8rem;
+      }
+
+      .callout {
+        border: 1px solid var(--hair);
+        border-left: 3px solid var(--amber);
+        padding: 0.75rem 1rem;
+        margin: 1.25rem 0;
+        background: rgba(248, 160, 40, 0.06);
+      }
+
+      img {
+        max-width: 100%;
+        height: auto;
+      }
+
+      .provenance {
+        margin-top: 4rem;
+        padding-top: 1.25rem;
+        border-top: 1px solid var(--hair);
+        color: var(--muted);
+        font-size: 0.9rem;
+        font-style: italic;
+      }
+
+      @media (max-width: 520px) {
+        body {
+          font-size: 16px;
+        }
+        h1 {
+          font-size: 1.65rem;
+        }
+        .article {
+          padding: 32px 16px 72px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="article">
+      <h1>Use embedded text field tags in the PDF to create a fillable form</h1>
+
+      <nav class="toc" aria-label="Contents">
+        <ol>
+          <li><a href="#embedded-pdf-field-text-tags">Embedded PDF field text tags</a></li>
+          <li><a href="#send-pdf-to-the-api">Send PDF to the API</a></li>
+        </ol>
+      </nav>
+
+      <p class="lead">Prerequisites:</p>
+      <p>
+        <b>Obtain an API key:</b> open your Keyring Docsign admin settings and create an API key for
+        your self-hosted instance.
+      </p>
+
+      <section id="embedded-pdf-field-text-tags">
+        <div class="step">
+          <span class="step-num">1</span>
+          <h2>Embedded PDF field text tags</h2>
+        </div>
+
+        <p>
+          The PDF embedded text tags can be defined in the PDF using <code>{{ }}</code> curly
+          brackets. These tags act as placeholders in the document, which should be replaced with
+          interactive and fillable document fields. Each tag contains a defined field name along
+          with its associated attributes:
+        </p>
+
+        <p>Text field tags can contain the following attributes:</p>
+
+        <ul class="attrs">
+          <li>
+            <code><b>name</b></code
+            >: Name of the field in the template.
+          </li>
+          <li>
+            <code><b>type</b></code
+            >: Field type can be one of the following types: <span class="badge">text</span>,
+            <span class="badge">signature</span>, <span class="badge">initials</span>,
+            <span class="badge">date</span>, <span class="badge">datenow</span>,
+            <span class="badge">image</span>, <span class="badge">file</span>,
+            <span class="badge">payment</span>, <span class="badge">stamp</span>,
+            <span class="badge">select</span>, <span class="badge">checkbox</span>,
+            <span class="badge">multiple</span>, <span class="badge">radio</span>,
+            <span class="badge">phone</span>, <span class="badge">verification</span>,
+            <span class="badge">kba</span>.
+          </li>
+          <li>
+            <code><b>role</b></code
+            >: signer role name. Specify different names in case the document contains multiple
+            signing parties with their own set of fields.
+          </li>
+          <li>
+            <code><b>default</b></code
+            >: default field value to be used in the template (optional).
+          </li>
+          <li>
+            <code><b>required</b></code
+            >: set <span class="badge">false</span> to make the field optional and skippable.
+            <span class="badge">true</span> by default.
+          </li>
+          <li>
+            <code><b>readonly</b></code
+            >: set <span class="badge">true</span> to make it impossible for the signer to edit the
+            pre-filled field value. <span class="badge">false</span> by default.
+          </li>
+          <li>
+            <code><b>title</b></code
+            >: field title shown instead of the field name in the signing interface.
+          </li>
+          <li>
+            <code><b>description</b></code
+            >: the field description displayed after the field name or title in the signing
+            interface.
+          </li>
+          <li>
+            <code><b>options</b></code
+            >: comma separated list of options for <span class="badge">select</span> and
+            <span class="badge">radio</span> field types.
+          </li>
+          <li>
+            <code><b>condition</b></code
+            >: <span class="badge">FieldName:value</span> to show the field only if the condition is
+            met for the value in other field. Pass only <span class="badge">FieldName</span> to set
+            a condition for a non-empty field.
+          </li>
+          <li>
+            <code><b>width</b></code
+            >: absolute width of the field in pixels. This attribute is optional, text tag width
+            will be used for the field width by default.
+          </li>
+          <li>
+            <code><b>height</b></code
+            >: absolute height of the field in pixels. This attribute is optional, font size height
+            will be used for the field height by default.
+          </li>
+          <li>
+            <code><b>format</b></code
+            >: the data format for date and signature fields. Possible values depend on the field
+            type:
+            <ul class="subattrs">
+              <li>
+                <b>date field</b> can be, for example:
+                <span class="badge">DD/MM/YYYY</span> (Default:
+                <span class="badge">MM/DD/YYYY</span>)
+              </li>
+              <li>
+                <b>signature field</b> can accept only: <span class="badge">drawn</span>,
+                <span class="badge">typed</span>, <span class="badge">drawn_or_typed</span>,
+                <span class="badge">upload</span>. (Default:
+                <span class="badge">drawn_or_typed</span>)
+              </li>
+              <li>
+                <b>number field</b> can accept: <span class="badge">usd</span>,
+                <span class="badge">eur</span>, <span class="badge">gbp</span> currency formats.
+              </li>
+            </ul>
+          </li>
+          <li>
+            <code><b>min</b></code
+            >: Minimum allowed number value or date depending on field type.
+          </li>
+          <li>
+            <code><b>max</b></code
+            >: Maximum allowed number value or date depending on field type.
+          </li>
+          <li>
+            <code><b>font</b></code
+            >: font name to be used in the field. Can accept <span class="badge">Times</span>,
+            <span class="badge">Helvetica</span> or <span class="badge">Courier</span> PDF default
+            fonts to be used for the field font.
+          </li>
+          <li>
+            <code><b>font_size</b></code
+            >: font size of the text value. This attribute is optional, default font size will be
+            calculated based on the field height by default.
+          </li>
+          <li>
+            <code><b>font_type</b></code
+            >: font type to be used in the field. Can accept <span class="badge">bold</span>,
+            <span class="badge">italic</span> or <span class="badge">bold_italic</span> font types
+            to be used for the field value.
+          </li>
+          <li>
+            <code><b>color</b></code
+            >: <span class="badge">blue</span> or <span class="badge">red</span> color of the text
+            value or signature. This attribute is optional, default
+            <span class="badge">black</span> color is used when not specified.
+          </li>
+          <li>
+            <code><b>align</b></code
+            >: Horizontal alignment of the text value. This attribute is optional, with possible
+            values being <span class="badge">left</span>, <span class="badge">center</span>, or
+            <span class="badge">right</span>. Default is <span class="badge">left</span> when not
+            specified.
+          </li>
+          <li>
+            <code><b>valign</b></code
+            >: Vertical alignment of the text value. This attribute is optional, with possible
+            values being <span class="badge">top</span>, <span class="badge">center</span>, or
+            <span class="badge">bottom</span>. Default is <span class="badge">center</span> when not
+            specified.
+          </li>
+          <li>
+            <code><b>hidden</b></code
+            >: set <span class="badge">true</span> to make field not visible on the document.
+            <span class="badge">false</span> by default.
+          </li>
+          <li>
+            <code><b>mask</b></code
+            >: set <span class="badge">true</span> to make sensitive data masked on the document.
+            <span class="badge">false</span> by default.
+          </li>
+          <li>
+            <code><b>method</b></code
+            >: set <span class="badge">aes</span> or <span class="badge">qes</span> identity
+            verification field method.
+          </li>
+        </ul>
+
+        <p>
+          Attributes should be separated with semicolon <code>(;)</code> with attribute value
+          specified after the equal <code>(=)</code> sign:
+          <code>{{DOB;type=date;role=Customer;required=false}}</code>
+        </p>
+
+        <table>
+          <tbody>
+            <tr>
+              <td><code>{{Field Name}}</code></td>
+              <td>Text field</td>
+            </tr>
+            <tr>
+              <td><code>{{Sign;type=signature}}</code></td>
+              <td>Signature field</td>
+            </tr>
+            <tr>
+              <td><code>{{DOB;type=date}}</code></td>
+              <td>Date field</td>
+            </tr>
+            <tr>
+              <td><code>{{Date;type=datenow}}</code></td>
+              <td>Read-only signing date</td>
+            </tr>
+            <tr>
+              <td><code>{{Photo;type=image}}</code></td>
+              <td>Image upload field</td>
+            </tr>
+            <tr>
+              <td><code>{{Documents;type=file}}</code></td>
+              <td>Files upload field</td>
+            </tr>
+            <tr>
+              <td><code>{{type=checkbox}}</code></td>
+              <td>Checkbox</td>
+            </tr>
+            <tr>
+              <td><code>{{Radio name;type=radio;option=Opt1}}</code></td>
+              <td>Radio field option</td>
+            </tr>
+            <tr>
+              <td><code>{{Select name;type=select;options=Opt1,Opt2}}</code></td>
+              <td>Select field</td>
+            </tr>
+            <tr>
+              <td><code>{{type=stamp;readonly=true}}</code></td>
+              <td>Stamp field (non-interactive)</td>
+            </tr>
+            <tr>
+              <td><code>{{type=phone;required=true}}</code></td>
+              <td>Phone 2FA field</td>
+            </tr>
+            <tr>
+              <td><code>{{Name;condition=Checkbox1:true}}</code></td>
+              <td>Field condition</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="send-pdf-to-the-api">
+        <div class="step">
+          <span class="step-num">2</span>
+          <h2>Send PDF to the API</h2>
+        </div>
+
+        <p>
+          Use <code>POST https://your-keyring-docsign-host/submissions/pdf</code> API to create a
+          one-off submission request document from the given PDF with field text tags.
+        </p>
+
+        <p>
+          API request body should contain JSON payload with <code>"file": '...'</code> encoded as
+          base64 string value.
+        </p>
+
+        <p class="lead">Learn more:</p>
+        <p>
+          See the REST API reference for your Keyring Docsign instance (create a template from an
+          existing PDF), and the bundled PDF text tags example file, in your self-hosted
+          documentation.
+        </p>
+
+        <div class="code-samples">
+          <figure class="code-sample">
+            <figcaption class="code-lang">JavaScript</figcaption>
+            <pre><code>const docuseal = require('@docuseal/api');
+const fs = require('fs')
+
+const filePath = 'path/to/your/file.pdf';
+const fileData = fs.readFileSync(filePath, { encoding: 'base64' });
+
+docuseal.configure({ key: 'API_KEY', url: 'https://your-keyring-docsign-host' });
+
+const submission = await docuseal.createSubmissionFromPdf({
+  name: 'Rental Agreement',
+  documents: [
+    {
+      name: 'rental-agreement',
+      file: fileData
+    }
+  ],
+  submitters: [
+    {
+      role: 'First Party',
+      email: 'john.doe@example.com'
+    }
+  ]
+});</code></pre>
+          </figure>
+          <figure class="code-sample">
+            <figcaption class="code-lang">TypeScript</figcaption>
+            <pre><code>import docuseal from '@docuseal/api';
+import fs from 'fs';
+
+const filePath = 'path/to/your/file.pdf';
+const fileData = fs.readFileSync(filePath, { encoding: 'base64' });
+
+docuseal.configure({ key: 'API_KEY', url: 'https://your-keyring-docsign-host' });
+
+const submission = await docuseal.createTemplateFromPdf({
+  name: 'Rental Agreement',
+  documents: [
+    {
+      name: 'rental-agreement',
+      file: fileData
+    }
+  ],
+  submitters: [
+    {
+      role: 'First Party',
+      email: 'john.doe@example.com'
+    }
+  ]
+});</code></pre>
+          </figure>
+          <figure class="code-sample">
+            <figcaption class="code-lang">Python</figcaption>
+            <pre><code>import base64
+from docuseal import docuseal
+
+file_path = "path/to/your/file.pdf"
+with open(file_path, "rb") as f:
+    file_data = base64.b64encode(f.read()).decode()
+
+docuseal.key = "API_KEY"
+docuseal.url = "https://your-keyring-docsign-host"
+
+submission = docuseal.create_submission_from_pdf({
+  "name": "Rental Agreement",
+  "documents": [
+    {
+      "name": "rental-agreement",
+      "file": file_data
+    }
+  ],
+  "submitters": [
+    {
+      "role": "First Party",
+      "email": "john.doe@example.com"
+    }
+  ]
+})</code></pre>
+          </figure>
+          <figure class="code-sample">
+            <figcaption class="code-lang">Ruby</figcaption>
+            <pre><code>require 'base64'
+require 'docuseal'
+
+file_path = 'path/to/your/file.pdf'
+file_data = Base64.strict_encode64(File.read(file_path))
+
+Docuseal.key = ENV['DOCUSEAL_API_KEY']
+Docuseal.url = 'https://your-keyring-docsign-host'
+
+submission = Docuseal.create_submission_from_pdf(
+  name: 'Rental Agreement',
+  documents: [
+    {
+      name: 'rental-agreement',
+      file: file_data
+    }
+  ],
+  submitters: [
+    {
+      role: 'First Party',
+      email: 'john.doe@example.com'
+    }
+  ]
+)</code></pre>
+          </figure>
+          <figure class="code-sample">
+            <figcaption class="code-lang">PHP</figcaption>
+            <pre><code>$filePath = 'path/to/your/file.pdf';
+$fileData = base64_encode(file_get_contents($filePath));
+
+$docuseal = new DocusealApi('API_KEY', 'https://your-keyring-docsign-host');
+
+$submission = $docuseal-&gt;createSubmissionFromPdf([
+  'name' =&gt; 'Rental Agreement',
+  'documents' =&gt; [
+    [
+      'name' =&gt; 'rental-agreement',
+      'file' =&gt; $fileData
+    ]
+  ],
+  'submitters' =&gt; [
+    [
+      'role' =&gt; 'First Party',
+      'email' =&gt; 'john.doe@example.com'
+    ]
+  ]
+]);</code></pre>
+          </figure>
+          <figure class="code-sample">
+            <figcaption class="code-lang">Java</figcaption>
+            <pre><code>import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.util.Base64;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+
+public class CreateSubmissionFromPdf {
+    public static void main(String[] args) throws IOException, InterruptedException {
+        String filePath = "path/to/your/file.pdf";
+        String apiKey = "API_KEY";
+        String apiUrl = "https://your-keyring-docsign-host/submissions/pdf";
+
+        byte[] fileBytes = Files.readAllBytes(Paths.get(filePath));
+        String encodedFile = Base64.getEncoder().encodeToString(fileBytes);
+
+        String jsonBody = String.format("""
+        {
+            "name": "Rental Agreement",
+            "documents": [
+                {
+                    "name": "rental-agreement",
+                    "file": "%s"
+                }
+            ],
+            "submitters": [
+                {
+                    "role": "First Party",
+                    "email": "john.doe@example.com"
+                }
+            ]
+        }
+        """, encodedFile);
+
+        HttpClient client = HttpClient.newHttpClient();
+
+        HttpRequest request = HttpRequest.newBuilder()
+            .uri(URI.create(apiUrl))
+            .header("X-Auth-Token", apiKey)
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
+            .build();
+
+        HttpResponse&lt;String&gt; response = client.send(request, HttpResponse.BodyHandlers.ofString());
+    }
+}</code></pre>
+          </figure>
+          <figure class="code-sample">
+            <figcaption class="code-lang">C#</figcaption>
+            <pre><code>using System;
+using System.IO;
+using System.Net.Http;
+using System.Text;
+using System.Threading.Tasks;
+
+class Program
+{
+    static async Task Main(string[] args)
+    {
+        string filePath = "path/to/your/file.pdf";
+        string apiKey = "API_KEY";
+        string apiUrl = "https://your-keyring-docsign-host/submissions/pdf";
+
+        byte[] fileBytes = File.ReadAllBytes(filePath);
+        string base64File = Convert.ToBase64String(fileBytes);
+
+        var json = $@"
+        {{
+            ""name"": ""Rental Agreement"",
+            ""documents"": [
+                {{
+                    ""name"": ""rental-agreement"",
+                    ""file"": ""{base64File}""
+                }}
+            ],
+            ""submitters"": [
+                {{
+                    ""role"": ""First Party"",
+                    ""email"": ""john.doe@example.com""
+                }}
+            ]
+        }}";
+
+        using var client = new HttpClient();
+        var content = new StringContent(json, Encoding.UTF8, "application/json");
+
+        client.DefaultRequestHeaders.Add("X-Auth-Token", apiKey);
+
+        var response = await client.PostAsync(apiUrl, content);
+
+        string responseBody = await response.Content.ReadAsStringAsync();
+    }
+}</code></pre>
+          </figure>
+          <figure class="code-sample">
+            <figcaption class="code-lang">Go</figcaption>
+            <pre><code>package main
+
+import (
+  "bytes"
+  "encoding/base64"
+  "encoding/json"
+  "fmt"
+  "io/ioutil"
+  "net/http"
+  "os"
+)
+
+type Document struct {
+  Name string `json:"name"`
+  File string `json:"file"`
+}
+
+type Submitter struct {
+  Role  string `json:"role"`
+  Email string `json:"email"`
+}
+
+type Payload struct {
+  Name      string      `json:"name"`
+  Documents []Document  `json:"documents"`
+  Submitters []Submitter `json:"submitters"`
+}
+
+func main() {
+  filePath := "path/to/your/file.pdf"
+  apiKey := "API_KEY"
+  apiURL := "https://your-keyring-docsign-host/submissions/pdf"
+
+  fileBytes, err := ioutil.ReadFile(filePath)
+  if err != nil {
+    fmt.Println("Error reading file:", err)
+    return
+  }
+
+  encoded := base64.StdEncoding.EncodeToString(fileBytes)
+
+  payload := Payload{
+    Name: "Rental Agreement",
+    Documents: []Document{
+      {
+        Name: "rental-agreement",
+        File: encoded,
+      },
+    },
+    Submitters: []Submitter{
+      {
+        Role:  "First Party",
+        Email: "john.doe@example.com",
+      },
+    },
+  }
+
+  jsonData, err := json.Marshal(payload)
+  if err != nil {
+    fmt.Println("Error marshaling JSON:", err)
+    return
+  }
+
+  req, err := http.NewRequest("POST", apiURL, bytes.NewBuffer(jsonData))
+  if err != nil {
+    fmt.Println("Error creating request:", err)
+    return
+  }
+
+  req.Header.Set("Content-Type", "application/json")
+  req.Header.Set("X-Auth-Token", apiKey)
+
+  client := &amp;http.Client{}
+  resp, err := client.Do(req)
+  if err != nil {
+    fmt.Println("Error sending request:", err)
+    return
+  }
+  defer resp.Body.Close()
+
+  respBody, err := ioutil.ReadAll(resp.Body)
+  if err != nil {
+    fmt.Println("Error reading response:", err)
+    return
+  }
+}</code></pre>
+          </figure>
+        </div>
+      </section>
+
+      <p class="provenance">
+        Adapted from the DocuSeal open-source guides for self-hosted Keyring Docsign.
+      </p>
+    </main>
+  </body>
+</html>

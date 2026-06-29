@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Keyring Docsign — API Reference</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" />
+    <style>
+      /* Brand fonts (served from /brand-fonts by this image). */
+      @font-face {
+        font-family: "Robin Pro";
+        src:
+          url("/brand-fonts/robin-bold-pro.woff2") format("woff2"),
+          url("/brand-fonts/robin-bold-pro.woff") format("woff");
+        font-weight: 700;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Robin Pro";
+        src:
+          url("/brand-fonts/robin-regular-pro.woff2") format("woff2"),
+          url("/brand-fonts/robin-regular-pro.woff") format("woff");
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+      }
+      body {
+        margin: 0;
+        background: #f4f1ea;
+      }
+      /* Strictly flat: no curves, no elevation anywhere in the reference (Redoc's
+         method badges, panels, code blocks and response tabs all default to rounded
+         + shadowed). */
+      *,
+      *::before,
+      *::after {
+        border-radius: 0 !important;
+        box-shadow: none !important;
+      }
+      /* HTTP method badges (GET/POST/...) and the webhook/event operation tags:
+         bold uppercase Robin Pro, flat. Redoc renders the verb badge as a
+         span[type="post"] and the tag/section headings as h1-h5. */
+      span[type] {
+        font-family: "Robin Pro", "Helvetica Neue", Arial, sans-serif !important;
+        font-weight: 700 !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.04em !important;
+      }
+      /* Light-fill method badges (GET=mint, PUT=amber, DELETE=coral) take ink text,
+         never white — the signal pair and amber are FILLS with ink/cream type on top
+         (POST/PATCH/ink badges keep their light text on their darker fills). */
+      span[type="get"],
+      span[type="put"],
+      span[type="delete"] {
+        color: #1a1410 !important;
+      }
+      h1,
+      h2,
+      h3,
+      h4,
+      h5 {
+        font-family: "Robin Pro", "Helvetica Neue", Arial, sans-serif !important;
+        font-weight: 700 !important;
+      }
+      /* Redoc's "Download" (spec) link is the only a[download]; give it the blue
+         action highlight on hover (no app brand CSS reaches this standalone page). */
+      a[download]:hover,
+      a[download]:focus-visible {
+        background-color: #2c6fe0 !important;
+        border-color: #2c6fe0 !important;
+        color: #ffffff !important;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="redoc"></div>
+    <!-- Self-hosted: spec + viewer are vendored into this image, no external CDN. -->
+    <script src="/keyring-redoc.standalone.js?v=4"></script>
+    <script>
+      Redoc.init(
+        "/keyring-openapi.yml",
+        {
+          hideDownloadButton: false,
+          expandResponses: "200,201",
+          theme: {
+            colors: {
+              primary: { main: "#2c6fe0" },
+              http: {
+                get: "#5fefc0", // signal-pos mint (ink text via CSS)
+                post: "#2c6fe0", // brand blue
+                put: "#f8a028", // brand amber (ink text via CSS)
+                patch: "#6b5f52", // brand muted
+                delete: "#ee5b50", // signal-neg coral (ink text via CSS)
+                options: "#1a1410", // ink
+                head: "#1a1410", // ink
+                basic: "#1a1410", // ink
+                link: "#2c6fe0", // brand blue
+              },
+            },
+            typography: {
+              fontFamily:
+                "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+              fontSize: "15px",
+              fontWeightBold: 700,
+              headings: {
+                fontFamily: "Robin Pro, Helvetica Neue, Arial, sans-serif",
+                fontWeight: "700",
+              },
+              code: { fontFamily: "ui-monospace, SF Mono, Menlo, Consolas, monospace" },
+            },
+            sidebar: { backgroundColor: "#ebe7de" },
+            rightPanel: { backgroundColor: "#1a1410" },
+          },
+        },
+        document.getElementById("redoc"),
+      );
+    </script>
+  </body>
+</html>

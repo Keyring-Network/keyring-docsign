@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.svg" />
+    <title>Download signed documents — Keyring Docsign</title>
+    <style>
+      @font-face {
+        font-family: "Robin Pro";
+        font-weight: 700;
+        font-style: normal;
+        font-display: swap;
+        src:
+          url("/brand-fonts/robin-bold-pro.woff2") format("woff2"),
+          url("/brand-fonts/robin-bold-pro.woff") format("woff");
+      }
+      @font-face {
+        font-family: "Robin Pro";
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+        src:
+          url("/brand-fonts/robin-regular-pro.woff2") format("woff2"),
+          url("/brand-fonts/robin-regular-pro.woff") format("woff");
+      }
+
+      :root {
+        --cream: #f4f1ea;
+        --ink: #1a1410;
+        --blue: #2c6fe0;
+        --amber: #f8a028;
+        --code-bg: #ebe7de;
+        --muted: #6b6258;
+        --hair: #d8d2c6;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        -webkit-text-size-adjust: 100%;
+      }
+
+      body {
+        margin: 0;
+        background: var(--cream);
+        color: var(--ink);
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        font-size: 17px;
+        line-height: 1.65;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .article {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 48px 20px 96px;
+      }
+
+      h1,
+      h2,
+      h3 {
+        font-family:
+          "Robin Pro",
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          Roboto,
+          Helvetica,
+          Arial,
+          sans-serif;
+        font-weight: 700;
+        color: var(--ink);
+        line-height: 1.2;
+      }
+
+      h1 {
+        font-size: 2rem;
+        margin: 0 0 1.25rem;
+      }
+
+      h2 {
+        font-size: 1.5rem;
+        margin: 2.5rem 0 0.75rem;
+        padding-top: 0.5rem;
+      }
+
+      .step {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        margin: 2.75rem 0 0.75rem;
+      }
+      .step h2 {
+        margin: 0;
+      }
+      .step-num {
+        flex: 0 0 auto;
+        width: 1.9rem;
+        height: 1.9rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--ink);
+        color: var(--cream);
+        font-family: "Robin Pro", sans-serif;
+        font-weight: 700;
+        font-size: 1rem;
+      }
+
+      p {
+        margin: 0.75rem 0;
+      }
+
+      a {
+        color: var(--blue);
+        text-decoration: underline;
+      }
+
+      .lead {
+        font-size: 1.2rem;
+        font-weight: 600;
+        margin: 1.5rem 0 0.25rem;
+      }
+
+      code {
+        font-family:
+          "SF Mono", "SFMono-Regular", ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+        font-size: 0.9em;
+        background: var(--code-bg);
+        color: var(--ink);
+        padding: 0.1em 0.35em;
+      }
+
+      pre {
+        background: var(--code-bg);
+        color: var(--ink);
+        padding: 1rem 1.1rem;
+        overflow: auto;
+        margin: 0;
+        line-height: 1.5;
+      }
+      pre code {
+        background: transparent;
+        padding: 0;
+        font-size: 0.85rem;
+        white-space: pre;
+      }
+
+      ul,
+      ol {
+        padding-left: 1.4rem;
+        margin: 0.75rem 0;
+      }
+      li {
+        margin: 0.3rem 0;
+      }
+      ul.attrs {
+        list-style: disc;
+      }
+      ul.subattrs {
+        list-style: none;
+        padding-left: 1rem;
+      }
+      ul.subattrs > li::before {
+        content: "\2013\00a0";
+      }
+
+      .toc {
+        border-left: 3px solid var(--blue);
+        padding: 0.25rem 0 0.25rem 1rem;
+        margin: 0 0 2rem;
+      }
+      .toc ol {
+        margin: 0;
+      }
+
+      .badge {
+        display: inline-block;
+        background: var(--code-bg);
+        color: var(--ink);
+        font-family: "SF Mono", "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
+        font-size: 0.8em;
+        padding: 0.05em 0.45em;
+        margin: 0 0.05em;
+        border: 1px solid var(--hair);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 1.25rem 0;
+        font-size: 0.95rem;
+      }
+      th,
+      td {
+        border: 1px solid var(--hair);
+        padding: 0.5rem 0.7rem;
+        text-align: left;
+        vertical-align: top;
+      }
+      td code {
+        background: transparent;
+        padding: 0;
+      }
+      tbody tr:nth-child(odd) {
+        background: rgba(0, 0, 0, 0.02);
+      }
+
+      .code-samples {
+        margin: 1.5rem 0;
+      }
+      .code-sample {
+        margin: 0 0 1.5rem;
+      }
+      .code-lang {
+        font-family: "Robin Pro", sans-serif;
+        font-weight: 700;
+        font-size: 0.8rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--cream);
+        background: var(--ink);
+        padding: 0.4rem 0.8rem;
+      }
+
+      .callout {
+        border: 1px solid var(--hair);
+        border-left: 3px solid var(--amber);
+        padding: 0.75rem 1rem;
+        margin: 1.25rem 0;
+        background: rgba(248, 160, 40, 0.06);
+      }
+
+      img {
+        max-width: 100%;
+        height: auto;
+      }
+
+      .provenance {
+        margin-top: 4rem;
+        padding-top: 1.25rem;
+        border-top: 1px solid var(--hair);
+        color: var(--muted);
+        font-size: 0.9rem;
+        font-style: italic;
+      }
+
+      @media (max-width: 520px) {
+        body {
+          font-size: 16px;
+        }
+        h1 {
+          font-size: 1.65rem;
+        }
+        .article {
+          padding: 32px 16px 72px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="article">
+      <h1>Download signed documents</h1>
+
+      <nav class="toc" aria-label="Contents">
+        <ol>
+          <li><a href="#setup-webhooks">Setup webhooks</a></li>
+          <li><a href="#download-documents-via-api">Download documents via API</a></li>
+          <li><a href="#document-url-expiration">Document URL expiration</a></li>
+        </ol>
+      </nav>
+
+      <section id="setup-webhooks">
+        <div class="step">
+          <span class="step-num">1</span>
+          <h2>Setup webhooks</h2>
+        </div>
+
+        <p>
+          Open the webhooks settings of your self-hosted Keyring Docsign instance to set up the
+          webhooks. Configure the endpoint URL of your backend API where you&rsquo;ll handle the
+          received webhook data. Ensure this endpoint is secured with a token to authenticate
+          incoming requests. Here&rsquo;s an example of how you might structure this:
+        </p>
+        <p><code>https://your-backend-api.com/webhook/keyring-docsign/YOUR_TOKEN_HERE</code></p>
+
+        <p>
+          Once the document is signed by one of the parties the <code>"form.completed"</code> event
+          is triggered. Keyring Docsign will send a webhook payload containing a
+          <code>"documents"</code> list which includes URLs with downloadable signed documents.
+        </p>
+
+        <p>
+          The webhook payload includes the <code>"external_id"</code> value which works as an
+          identifier for that specific signer. The external ID can be specified via the REST API
+          (create a submission) or the embedded form. This association allows you to maintain a
+          clear mapping between signed documents and the individual signers in your database.
+        </p>
+
+        <div class="code-samples">
+          <figure class="code-sample">
+            <figcaption class="code-lang">JSON — form.completed webhook payload</figcaption>
+            <pre><code>{
+  "event_type": "form.completed",
+  "timestamp": "2023-09-24T13:48:36Z",
+  "data": {
+    "id": 1,
+    "email": "john.doe@example.com",
+    "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/116.0.0.0 Safari/537.36",
+    "ip": "132.216.88.83",
+    "sent_at": "2023-08-20T10:09:05.459Z",
+    "opened_at": "2023-08-20T10:10:00.451Z",
+    "completed_at": "2023-08-20T10:12:47.579Z",
+    "declined_at": null,
+    "created_at": "2023-08-20T10:09:02.459Z",
+    "updated_at": "2023-08-20T10:12:47.907Z",
+    "name": null,
+    "phone": null,
+    "role": "First Party",
+    "external_id": null,
+    "decline_reason": null,
+    "status": "completed",
+    "preferences": {
+      "send_email": true,
+      "send_sms": false
+    },
+    "submission": {
+      "id": 12,
+      "audit_log_url": "https://your-keyring-docsign-host/blobs/proxy/eyJfcmFpbHMiOnsib/audit-log.pdf",
+      "combined_document_url": "https://your-keyring-docsign-host/blobs/proxy/eyJfcmFpbHMiOnsib/document.pdf",
+      "status": "completed",
+      "url": "https://your-keyring-docsign-host/e/N5JsdkFGPeQF7J",
+      "variables": {
+        "custom_variable": "value"
+      },
+      "created_at": "2023-08-20T10:09:05.258Z"
+    },
+    "template": {
+      "id": 6,
+      "name": "Invoice",
+      "external_id": null,
+      "created_at": "2023-08-19T11:09:21.487Z",
+      "updated_at": "2023-08-19T11:11:47.804Z",
+      "folder_name": "Default"
+    },
+    "values": [
+      {
+        "field": "First Name",
+        "value": "John"
+      },
+      {
+        "field": "Last Name",
+        "value": "Doe"
+      },
+      {
+        "field": "Signature",
+        "value": "https://your-keyring-docsign-host/blobs/proxy/eyJfcmFpbHMiOnsib/signature.png"
+      },
+      {
+        "field": "Signature",
+        "value": "John Doe"
+      }
+    ],
+    "metadata": {
+      "customData": "custom value"
+    },
+    "audit_log_url": "https://your-keyring-docsign-host/blobs/proxy/eyJfcmFpbHMiOnsib/audit-log.pdf",
+    "submission_url": "https://your-keyring-docsign-host/e/N5JsdkFGPeQF7J",
+    "documents": [
+      {
+        "name": "sample-document",
+        "url": "https://your-keyring-docsign-host/blobs/proxy/eyJfcmFpbHMiOnsib/sample-document.pdf"
+      }
+    ]
+  }
+}</code></pre>
+          </figure>
+        </div>
+      </section>
+
+      <section id="download-documents-via-api">
+        <div class="step">
+          <span class="step-num">2</span>
+          <h2>Download documents via API</h2>
+        </div>
+
+        <p>Documents can be downloaded from Keyring Docsign using the following API request:</p>
+        <p>
+          <code>GET https://your-keyring-docsign-host/submitters?external_id=value</code>
+        </p>
+        <p>
+          This API responds with the <code>documents[]</code> array that contains downloadable PDF
+          URLs. Submitters (aka signers) can be filtered with the specified <code>external_id</code>
+          to make it easier to map documents to records in your database.
+        </p>
+
+        <p class="lead">Learn more:</p>
+        <p>See the REST API reference for your self-hosted Keyring Docsign instance.</p>
+
+        <div class="code-samples">
+          <figure class="code-sample">
+            <figcaption class="code-lang">JavaScript</figcaption>
+            <pre><code>const docuseal = require("@docuseal/api");
+
+docuseal.configure({ key: "API_KEY", url: "https://your-keyring-docsign-host" });
+
+const { data, pagination } = await docuseal.listSubmitters({ external_id: 'customer_123' });</code></pre>
+          </figure>
+          <figure class="code-sample">
+            <figcaption class="code-lang">TypeScript</figcaption>
+            <pre><code>import docuseal from "@docuseal/api";
+
+docuseal.configure({ key: "API_KEY", url: "https://your-keyring-docsign-host" });
+
+const { data, pagination } = await docuseal.listSubmitters({ external_id: 'customer_123' });</code></pre>
+          </figure>
+          <figure class="code-sample">
+            <figcaption class="code-lang">Python</figcaption>
+            <pre><code>from docuseal import docuseal
+
+docuseal.key = "API_KEY"
+docuseal.url = "https://your-keyring-docsign-host"
+
+docuseal.list_submitters({ "external_id": "customer_123" })</code></pre>
+          </figure>
+          <figure class="code-sample">
+            <figcaption class="code-lang">Ruby</figcaption>
+            <pre><code>require "docuseal"
+
+Docuseal.key = ENV["DOCUSEAL_API_KEY"]
+Docuseal.url = "https://your-keyring-docsign-host"
+
+Docuseal.list_submitters({ external_id: 'customer_123' })</code></pre>
+          </figure>
+          <figure class="code-sample">
+            <figcaption class="code-lang">PHP</figcaption>
+            <pre><code>$docuseal = new DocusealApi('API_KEY', 'https://your-keyring-docsign-host');
+
+$docuseal-&gt;listSubmitters([ 'external_id' =&gt; 'customer_123' ]);</code></pre>
+          </figure>
+          <figure class="code-sample">
+            <figcaption class="code-lang">Java</figcaption>
+            <pre><code>import okhttp3.*;
+
+import java.io.IOException;
+
+public class DocusealSubmittersFetch {
+
+    private static final String API_KEY = "YOUR_API_KEY";
+
+    public static void main(String[] args) {
+
+        OkHttpClient client = new OkHttpClient();
+
+        HttpUrl url = HttpUrl.parse("https://your-keyring-docsign-host/submitters")
+                .newBuilder()
+                .addQueryParameter("external_id", "customer_123")
+                .build();
+
+        Request request = new Request.Builder()
+                .url(url)
+                .get()
+                .addHeader("X-Auth-Token", API_KEY)
+                .addHeader("Content-Type", "application/json")
+                .build();
+
+        client.newCall(request).enqueue(new Callback() {
+            @Override
+            public void onFailure(Call call, IOException e) {
+                System.err.println("Error: " + e.getMessage());
+            }
+
+            @Override
+            public void onResponse(Call call, Response response) throws IOException {
+                if (response.isSuccessful()) {
+                    String responseData = response.body().string();
+                    System.out.println("Submitters:");
+                    System.out.println(responseData);
+                } else {
+                    System.err.println("Error: " + response.code() + " " + response.message());
+                }
+            }
+        });
+    }
+}</code></pre>
+          </figure>
+          <figure class="code-sample">
+            <figcaption class="code-lang">C#</figcaption>
+            <pre><code>using System;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Threading.Tasks;
+
+class Program
+{
+    private static readonly string API_KEY = "YOUR_API_KEY";
+
+    static async Task Main(string[] args)
+    {
+        using (var client = new HttpClient())
+        {
+            var externalId = "customer_123";
+            var url = $"https://your-keyring-docsign-host/submitters?external_id={externalId}";
+
+            client.DefaultRequestHeaders.Add("X-Auth-Token", API_KEY);
+            client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+
+            var response = await client.GetAsync(url);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var responseString = await response.Content.ReadAsStringAsync();
+                Console.WriteLine("Submitters:");
+                Console.WriteLine(responseString);
+            }
+            else
+            {
+                Console.WriteLine($"Error: {response.StatusCode} {response.ReasonPhrase}");
+            }
+        }
+    }
+}</code></pre>
+          </figure>
+          <figure class="code-sample">
+            <figcaption class="code-lang">Go</figcaption>
+            <pre><code>package main
+
+import (
+  "fmt"
+  "log"
+  "github.com/go-resty/resty/v2"
+)
+
+func main() {
+  client := resty.New()
+
+  externalID := "customer_123"
+
+  resp, err := client.R().
+    SetHeader("X-Auth-Token", "YOUR_API_KEY").
+    SetHeader("Content-Type", "application/json").
+    Get("https://your-keyring-docsign-host/submitters?external_id=" + externalID)
+
+  if err != nil {
+    log.Fatalf("Request failed: %v", err)
+  }
+
+  if resp.IsSuccess() {
+    fmt.Println("Submitters:")
+    fmt.Println(resp.String())
+  } else {
+    fmt.Printf("Error: %d %s\n", resp.StatusCode(), resp.Status())
+  }
+}</code></pre>
+          </figure>
+          <figure class="code-sample">
+            <figcaption class="code-lang">cURL</figcaption>
+            <pre><code>curl --request GET \
+  --url https://your-keyring-docsign-host/submitters?external_id=customer_123 \
+  --header 'X-Auth-Token: API_KEY'</code></pre>
+          </figure>
+        </div>
+      </section>
+
+      <section id="document-url-expiration">
+        <div class="step">
+          <span class="step-num">3</span>
+          <h2>Document URL expiration</h2>
+        </div>
+
+        <p>
+          Document URLs returned by the API and webhooks are <b>temporary</b> and expire after
+          <b>40 minutes</b> by default. After expiration, these URLs will return a
+          <code>404</code> error.
+        </p>
+
+        <div class="callout">
+          <b>Do not store document URLs in your database.</b> A common mistake is to save the URL
+          from a webhook or API response and try to use it later for downloading. Since the URL
+          expires, any stored link will stop working after a short period of time.
+        </div>
+
+        <p>
+          Instead, always call the API to get a fresh document URL right before you need to access
+          the file:
+        </p>
+        <ul class="attrs">
+          <li><code>GET /submissions/{id}/documents</code> &mdash; get only the document URLs.</li>
+          <li>
+            <code>GET /submissions/{id}</code> &mdash; get documents for the entire submission.
+          </li>
+          <li><code>GET /submitters/{id}</code> &mdash; get documents for a specific submitter.</li>
+        </ul>
+
+        <p>
+          Save the <code>submission_id</code> or <code>submitter_id</code> in your database instead
+          of the URL. When you need to download or display the document, make an API call with the
+          stored ID to retrieve a fresh, valid URL.
+        </p>
+
+        <div class="code-samples">
+          <figure class="code-sample">
+            <figcaption class="code-lang">JavaScript</figcaption>
+            <pre><code>const docuseal = require("@docuseal/api");
+
+docuseal.configure({ key: "API_KEY", url: "https://your-keyring-docsign-host" });
+
+const resp = await docuseal.getSubmissionDocuments(submissionId);
+
+const documentUrl = resp.documents[0].url;</code></pre>
+          </figure>
+          <figure class="code-sample">
+            <figcaption class="code-lang">TypeScript</figcaption>
+            <pre><code>import docuseal from "@docuseal/api";
+
+docuseal.configure({ key: "API_KEY", url: "https://your-keyring-docsign-host" });
+
+const resp = await docuseal.getSubmissionDocuments(submissionId);
+
+const documentUrl = resp.documents[0].url;</code></pre>
+          </figure>
+          <figure class="code-sample">
+            <figcaption class="code-lang">Python</figcaption>
+            <pre><code>from docuseal import docuseal
+
+docuseal.key = "API_KEY"
+docuseal.url = "https://your-keyring-docsign-host"
+
+resp = docuseal.get_submission_documents(submission_id)
+
+document_url = resp["documents"][0]["url"]</code></pre>
+          </figure>
+          <figure class="code-sample">
+            <figcaption class="code-lang">Ruby</figcaption>
+            <pre><code>require "docuseal"
+
+Docuseal.key = ENV["DOCUSEAL_API_KEY"]
+Docuseal.url = "https://your-keyring-docsign-host"
+
+resp = Docuseal.get_submission_documents(submission_id)
+
+document_url = resp["documents"][0]["url"]</code></pre>
+          </figure>
+          <figure class="code-sample">
+            <figcaption class="code-lang">PHP</figcaption>
+            <pre><code>$docuseal = new \Docuseal\Api('API_KEY', 'https://your-keyring-docsign-host');
+
+$resp = $docuseal-&gt;getSubmissionDocuments($submissionId);
+
+$documentUrl = $resp['documents'][0]['url'];</code></pre>
+          </figure>
+          <figure class="code-sample">
+            <figcaption class="code-lang">Java</figcaption>
+            <pre><code>import okhttp3.*;
+import org.json.*;
+
+OkHttpClient client = new OkHttpClient();
+
+Request request = new Request.Builder()
+        .url("https://your-keyring-docsign-host/submissions/" + submissionId + "/documents")
+        .get()
+        .addHeader("X-Auth-Token", "API_KEY")
+        .build();
+
+Response response = client.newCall(request).execute();
+JSONObject resp = new JSONObject(response.body().string());
+
+String documentUrl = resp.getJSONArray("documents")
+        .getJSONObject(0).getString("url");</code></pre>
+          </figure>
+          <figure class="code-sample">
+            <figcaption class="code-lang">C#</figcaption>
+            <pre><code>using System.Net.Http;
+using System.Text.Json;
+
+var client = new HttpClient();
+client.DefaultRequestHeaders.Add("X-Auth-Token", "API_KEY");
+
+var response = await client.GetAsync(
+    $"https://your-keyring-docsign-host/submissions/{submissionId}/documents");
+var json = await response.Content.ReadAsStringAsync();
+var resp = JsonDocument.Parse(json).RootElement;
+
+var documentUrl = resp.GetProperty("documents")[0]
+    .GetProperty("url").GetString();</code></pre>
+          </figure>
+          <figure class="code-sample">
+            <figcaption class="code-lang">Go</figcaption>
+            <pre><code>package main
+
+import (
+  "fmt"
+  "log"
+  "github.com/go-resty/resty/v2"
+)
+
+func main() {
+  client := resty.New()
+
+  resp, err := client.R().
+    SetHeader("X-Auth-Token", "API_KEY").
+    Get(fmt.Sprintf("https://your-keyring-docsign-host/submissions/%d/documents", submissionID))
+
+  if err != nil {
+    log.Fatalf("Request failed: %v", err)
+  }
+
+  fmt.Println(resp.String())
+}</code></pre>
+          </figure>
+          <figure class="code-sample">
+            <figcaption class="code-lang">cURL</figcaption>
+            <pre><code>curl --request GET \
+  --url https://your-keyring-docsign-host/submissions/SUBMISSION_ID/documents \
+  --header 'X-Auth-Token: API_KEY'</code></pre>
+          </figure>
+        </div>
+      </section>
+
+      <p class="provenance">
+        Adapted from the DocuSeal open-source guides for self-hosted Keyring Docsign.
+      </p>
+    </main>
+  </body>
+</html>
