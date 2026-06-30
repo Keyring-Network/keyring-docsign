@@ -23,8 +23,8 @@
   font-display: swap;
 }
 @font-face {
-  font-family: "Bloomberg Prop Unicode";
-  src: url("/brand-fonts/bloomberg-prop-unicode-n.otf") format("opentype");
+  font-family: "IBM Plex Sans Condensed";
+  src: url("/brand-fonts/ibm-plex-sans-condensed-400.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -75,14 +75,14 @@
   --tab-radius: 0;
   --tab-border: 2px;
   --border-btn: 1px;
-  --btn-text-case: uppercase; /* Bloomberg uppercase CTAs, matching Atrium labels */
+  --btn-text-case: uppercase; /* uppercase CTAs, matching Atrium labels */
   --btn-focus-scale: 1;
 
   color-scheme: light;
 
-  /* Body = mono (the DS canonical reading face); headings = Robin; labels/CTAs = Bloomberg. */
+  /* Body = mono (the DS canonical reading face); headings = Robin; labels/CTAs = IBM Plex Sans Condensed. */
   --keyring-font-body: ui-monospace, "SF Mono", "Menlo", "Consolas", monospace;
-  --keyring-font-label: "Bloomberg Prop Unicode", "Arial Narrow", Arial, sans-serif;
+  --keyring-font-label: "IBM Plex Sans Condensed", "Arial Narrow", Arial, sans-serif;
   --keyring-font-display: "Robin Pro", "Helvetica Neue", Arial, sans-serif;
 }
 
@@ -102,9 +102,9 @@ h3,
   font-weight: 700;
   letter-spacing: -0.02em;
 }
-/* DaisyUI keeps --btn-text-case:uppercase; pair with the Bloomberg label face +
-   tracking so amber/ink buttons read as brand CTAs (matches Atrium). */
-/* ALL buttons / "boxes" are UPPERCASE Bloomberg labels (DS). Covers DaisyUI .btn,
+/* DaisyUI keeps --btn-text-case:uppercase; pair with the IBM Plex Sans Condensed
+   label face + tracking so amber/ink buttons read as brand CTAs (matches Atrium). */
+/* ALL buttons / "boxes" are UPPERCASE condensed labels (DS). Covers DaisyUI .btn,
    DocuSeal's custom .base-button / .white-button, segmented .join controls and tabs
    — even where the markup tags them .normal-case (e.g. the preferences
    "General / API and Embedding" toggle, the "UPDATE" base-button). */
@@ -246,8 +246,8 @@ h3,
    token). The "opened" status is remapped off amber to blue in patch-status-badges. */
 .badge {
   --tw-bg-opacity: 1 !important;
-  /* Bloomberg ships at weight 400 only; the markup's font-semibold synthesises a
-     faux-bold that reads off-brand. Labels stay regular weight. */
+  /* The label face is loaded at weight 400 only; the markup's font-semibold
+     synthesises a faux-bold that reads off-brand. Labels stay regular weight. */
   font-weight: 400 !important;
 }
 
