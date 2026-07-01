@@ -11,7 +11,7 @@
 # gone (an upstream bump can't silently ship an unstyled UI) and re-asserts both
 # AGPL attribution invariants.
 
-LINK = %(<link rel="stylesheet" href="/keyring-brand.css?v=9" media="all">).freeze
+LINK = %(<link rel="stylesheet" href="/keyring-brand.css?v=10" media="all">).freeze
 
 # Each layout emits its own pack; inject our <link> right after it.
 # NOTE: anchor literals are the UPSTREAM 3.1.0 forms; if a bump changes them the
