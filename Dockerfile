@@ -28,6 +28,11 @@
 #      party), converted to a valid DocuSeal `date` field before storage; lets you
 #      sign first and still capture a correct execution date. Markup/attribution
 #      untouched.
+#   9. patches/api_templates_uploads_controller.rb + patch-api-template-upload.rb
+#      reimplement POST /api/templates/pdf|docx (absent upstream — those paths 404
+#      into a Pro-Edition upsell) against AGPL internals only, so Atrium can create
+#      a template from NEW document bytes over the token API (then position fields
+#      via the free PUT). Clean-room: no Pro code exists in this image.
 #
 # AGPL-3.0 (read apps/esign/README.md before changing this):
 #   * Because we MODIFY DocuSeal and serve the modified version to users over a
@@ -63,6 +68,17 @@ RUN apk add --no-cache \
 # Overlay the patched backend that converts office docs -> PDF. The file keeps
 # the upstream ownership/perms of the path it replaces.
 COPY --chown=root:root patches/create_attachments.rb /app/lib/templates/create_attachments.rb
+
+# AGPL reimplementation of POST /api/templates/pdf|docx (absent upstream — the
+# paths 404 into a Pro-Edition upsell). The new controller reuses the same
+# internal seams as the web upload path (incl. the LibreOffice docx conversion
+# overlaid above), so API and UI ingest are ONE code path; the routes patch
+# asserts every seam at build time and aborts on upstream drift. Clean-room:
+# no Pro code exists in this image. Published in the keyring-docsign mirror (§13).
+COPY --chown=root:root patches/api_templates_uploads_controller.rb /app/app/controllers/api/templates_uploads_controller.rb
+COPY --chown=root:root patches/patch-api-template-upload.rb /usr/local/bin/atrium-patch-api-template-upload.rb
+RUN ruby /usr/local/bin/atrium-patch-api-template-upload.rb \
+ && rm -f /usr/local/bin/atrium-patch-api-template-upload.rb
 
 # Rebrand the flame logo COMPILED INTO the JS bundle (Vue template-builder header,
 # etc.) to the Keyring icon glyph. MUST run before patch-bundle.rb so that the
