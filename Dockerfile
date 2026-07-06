@@ -23,6 +23,11 @@
 #      picker icons (@tabler/icons-vue, compiled into the lazy packs/js chunks) for
 #      Keyring brand glyphs, regenerating each edited chunk's .gz; markup/attribution
 #      untouched.
+#   8. patches/patch-executed-date.rb adds a distinct "Executed Date" field tile to
+#      the builder — a readonly auto-date BOUND TO THE LAST signer (the executing
+#      party), converted to a valid DocuSeal `date` field before storage; lets you
+#      sign first and still capture a correct execution date. Markup/attribution
+#      untouched.
 #
 # AGPL-3.0 (read apps/esign/README.md before changing this):
 #   * Because we MODIFY DocuSeal and serve the modified version to users over a
@@ -76,6 +81,16 @@ RUN ruby /usr/local/bin/atrium-patch-bundle-logo.rb \
 COPY --chown=root:root patches/patch-field-types.rb /usr/local/bin/atrium-patch-field-types.rb
 RUN ruby /usr/local/bin/atrium-patch-field-types.rb \
  && rm -f /usr/local/bin/atrium-patch-field-types.rb
+
+# Add a distinct "Executed Date" field tile (readonly auto-date bound to the LAST
+# signer = the executing party) to the builder grid. Edits application-*.js
+# (fieldIcons/fieldNames + the addField/onDropfield add paths) and the dynamic
+# editor chunk (buildNewField), so — like patch-field-types — it MUST run before
+# patch-bundle.rb, whose rehash + .gz regen + manifest repoint cover the edit and
+# bust the year-long asset cache. Fails the build if the upstream Vue literals move.
+COPY --chown=root:root patches/patch-executed-date.rb /usr/local/bin/atrium-patch-executed-date.rb
+RUN ruby /usr/local/bin/atrium-patch-executed-date.rb \
+ && rm -f /usr/local/bin/atrium-patch-executed-date.rb
 
 # Patch the compiled JS bundle (file picker + drag-drop) at build time, using the
 # Ruby that already ships with DocuSeal (busybox sed mishandles the single huge
