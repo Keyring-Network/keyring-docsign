@@ -37,6 +37,10 @@ require 'zlib'
 
 # Re-bind a new field to the LAST submitter (the executing party); `?.uuid` guards
 # an empty list and `|| <field>.submitter_uuid` keeps the selected submitter then.
+# The preferences.executed_date marker is what the server-side save hook
+# (patch-executed-date-binding.rb) keys on to KEEP the field on the last
+# submitter as signers change — it is the field's durable identity, surviving
+# renames, and never set on per-signer "Date Signed" (datenow) fields.
 LAST = 'this.template.submitters[this.template.submitters.length-1]?.uuid'
 
 # [name, old (unique upstream literal), new (old + the executeddate sibling)]
@@ -44,15 +48,18 @@ EDITS = [
   ['buildNewField',
    '"datenow"===n&&(r.type="date",r.readonly=!0,r.default_value="{{date}}")',
    '"datenow"===n&&(r.type="date",r.readonly=!0,r.default_value="{{date}}"),' \
-   "\"executeddate\"===n&&(r.type=\"date\",r.readonly=!0,r.default_value=\"{{date}}\",r.submitter_uuid=#{LAST}||r.submitter_uuid)"],
+   "\"executeddate\"===n&&(r.type=\"date\",r.readonly=!0,r.default_value=\"{{date}}\"," \
+   "r.preferences={...r.preferences,executed_date:!0},r.submitter_uuid=#{LAST}||r.submitter_uuid)"],
   ['addField',
    '"datenow"===e&&(i.type="date",i.readonly=!0,i.default_value="{{date}}")',
    '"datenow"===e&&(i.type="date",i.readonly=!0,i.default_value="{{date}}"),' \
-   "\"executeddate\"===e&&(i.type=\"date\",i.readonly=!0,i.default_value=\"{{date}}\",i.submitter_uuid=#{LAST}||i.submitter_uuid)"],
+   "\"executeddate\"===e&&(i.type=\"date\",i.readonly=!0,i.default_value=\"{{date}}\"," \
+   "i.preferences={...i.preferences,executed_date:!0},i.submitter_uuid=#{LAST}||i.submitter_uuid)"],
   ['onDropfield',
    '"datenow"===t.type&&(t.type="date",t.readonly=!0,t.default_value="{{date}}")',
    '"datenow"===t.type&&(t.type="date",t.readonly=!0,t.default_value="{{date}}"),' \
-   "\"executeddate\"===t.type&&(t.type=\"date\",t.readonly=!0,t.default_value=\"{{date}}\",t.submitter_uuid=#{LAST}||t.submitter_uuid)"],
+   "\"executeddate\"===t.type&&(t.type=\"date\",t.readonly=!0,t.default_value=\"{{date}}\"," \
+   "t.preferences={...t.preferences,executed_date:!0},t.submitter_uuid=#{LAST}||t.submitter_uuid)"],
   ['fieldIcons', 'datenow:f.A,', 'datenow:f.A,executeddate:f.A,'],
   ['fieldNames', 'datenow:this.t("date_signed"),', 'datenow:this.t("date_signed"),executeddate:"Executed Date",'],
 ].freeze
