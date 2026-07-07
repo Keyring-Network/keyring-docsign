@@ -1,8 +1,18 @@
 # `@atrium/docuseal` — self-hosted DocuSeal deploy
 
+> **Naming.** **esign** = the e-signature capability in code (`packages/esign`,
+> `apps/esign`, `ESIGN_*`, `/api/esign/webhook`); **DocuSeal** = the upstream engine;
+> **Docsign** = the customer-facing brand of our deployed instance
+> (`docsign.keyring.network`).
+>
+> **TODO:** collapse `esign` → `docsign` to drop the split. Mechanical for the
+> package/dirs/tooling/docs, but three pieces are external contracts that need a
+> coordinated, migrated change: the `/api/esign/webhook` route, the `ESIGN_*` env
+> vars, and the `"esign"` DB item-type enum value.
+
 This is **not** a Node app. It is the deploy configuration for a self-hosted
 [DocuSeal](https://www.docuseal.com/) instance that Atrium uses for
-e-signatures. It lives under `apps/*` only because that is the workspace glob;
+e-signatures. The fork is in the repo [keyring-docsign](https://github.com/Keyring-Network/keyring-docsign/). It lives under `apps/*` only because that is the workspace glob;
 the `package.json` is a minimal `private` stub with **no scripts and no deps**,
 so pnpm and Turborepo have nothing to install, lint, typecheck, or build here.
 
@@ -74,6 +84,12 @@ versus the old unmodified passthrough:
 - We do **not** redistribute the DocuSeal image itself to third parties (we run it
   as a service), so the only AGPL trigger that bites is §13's source-offer-to-users.
 
+> **Why this code lives in two places.** DocuSeal's licence says: if you modify it
+> and run it as a service, you must publish your modified source where its users can
+> get it. This repo is **private**, so it can't be that public source. So the same
+> overlay also lives in the **public** `keyring-docsign` repo — we edit it here, and
+> that public copy is what we're required to publish. Keep the two in sync.
+
 > [!IMPORTANT]
 > Keep the modification **minimal and legible** (LibreOffice + the two patches),
 > and **never alter the DocuSeal attribution**. Any deeper fork (rebranding,
@@ -84,7 +100,12 @@ versus the old unmodified passthrough:
 
 ## How it's deployed (Railway)
 
-A dedicated Railway service builds this directory:
+The `keyring-docsign` Railway service builds **this directory from the monorepo** —
+Railway is connected to `Keyring-Network/keyring-atrium` (branch `master`, **root
+directory `apps/esign`**) and **redeploys automatically on push to `master`** when
+these build inputs change. The public `keyring-docsign` repo is **not** the build
+source; it is only the AGPL §13 published mirror (see the compliance section) and is
+kept in sync by [`.github/workflows/esign-mirror-publish.yml`](../../.github/workflows/esign-mirror-publish.yml).
 
 - **Builder:** Dockerfile (`railway.json` → `build.builder: "DOCKERFILE"`),
   which builds the modified image (pinned upstream tag + LibreOffice + the two
@@ -95,9 +116,10 @@ A dedicated Railway service builds this directory:
 Set the service env from [`.env.example`](./.env.example):
 
 - `SECRET_KEY_BASE` — required; `openssl rand -hex 64`.
-- `DATABASE_URL` — managed Postgres (recommended), **or** leave unset and mount
-  a Railway **volume at `/data/docuseal`** to persist the bundled SQLite db.
-  Without a volume, data is wiped on every redeploy.
+- `DATABASE_URL` — managed Postgres, **or** leave unset and mount a Railway
+  **volume** covering the bundled SQLite db (prod mounts it at `/data`, which is
+  where DocuSeal keeps its SQLite + uploaded files). Without a volume, data is wiped
+  on every redeploy.
 - `HOST` — the public URL of this instance (no trailing slash).
 - `ESIGN_WEBHOOK_SECRET` — shared secret (see below); `openssl rand -base64 32`.
 

@@ -23,6 +23,16 @@
 #      picker icons (@tabler/icons-vue, compiled into the lazy packs/js chunks) for
 #      Keyring brand glyphs, regenerating each edited chunk's .gz; markup/attribution
 #      untouched.
+#   8. patches/patch-executed-date.rb adds a distinct "Executed Date" field tile to
+#      the builder — a readonly auto-date BOUND TO THE LAST signer (the executing
+#      party), converted to a valid DocuSeal `date` field before storage; lets you
+#      sign first and still capture a correct execution date. Markup/attribution
+#      untouched.
+#   9. patches/api_templates_uploads_controller.rb + patch-api-template-upload.rb
+#      reimplement POST /api/templates/pdf|docx (absent upstream — those paths 404
+#      into a Pro-Edition upsell) against AGPL internals only, so Atrium can create
+#      a template from NEW document bytes over the token API (then position fields
+#      via the free PUT). Clean-room: no Pro code exists in this image.
 #
 # AGPL-3.0 (read apps/esign/README.md before changing this):
 #   * Because we MODIFY DocuSeal and serve the modified version to users over a
@@ -59,6 +69,17 @@ RUN apk add --no-cache \
 # the upstream ownership/perms of the path it replaces.
 COPY --chown=root:root patches/create_attachments.rb /app/lib/templates/create_attachments.rb
 
+# AGPL reimplementation of POST /api/templates/pdf|docx (absent upstream — the
+# paths 404 into a Pro-Edition upsell). The new controller reuses the same
+# internal seams as the web upload path (incl. the LibreOffice docx conversion
+# overlaid above), so API and UI ingest are ONE code path; the routes patch
+# asserts every seam at build time and aborts on upstream drift. Clean-room:
+# no Pro code exists in this image. Published in the keyring-docsign mirror (§13).
+COPY --chown=root:root patches/api_templates_uploads_controller.rb /app/app/controllers/api/templates_uploads_controller.rb
+COPY --chown=root:root patches/patch-api-template-upload.rb /usr/local/bin/atrium-patch-api-template-upload.rb
+RUN ruby /usr/local/bin/atrium-patch-api-template-upload.rb \
+ && rm -f /usr/local/bin/atrium-patch-api-template-upload.rb
+
 # Rebrand the flame logo COMPILED INTO the JS bundle (Vue template-builder header,
 # etc.) to the Keyring icon glyph. MUST run before patch-bundle.rb so that the
 # rehash + .gz regeneration + manifest repoint there also covers this edit (the
@@ -76,6 +97,16 @@ RUN ruby /usr/local/bin/atrium-patch-bundle-logo.rb \
 COPY --chown=root:root patches/patch-field-types.rb /usr/local/bin/atrium-patch-field-types.rb
 RUN ruby /usr/local/bin/atrium-patch-field-types.rb \
  && rm -f /usr/local/bin/atrium-patch-field-types.rb
+
+# Add a distinct "Executed Date" field tile (readonly auto-date bound to the LAST
+# signer = the executing party) to the builder grid. Edits application-*.js
+# (fieldIcons/fieldNames + the addField/onDropfield add paths) and the dynamic
+# editor chunk (buildNewField), so — like patch-field-types — it MUST run before
+# patch-bundle.rb, whose rehash + .gz regen + manifest repoint cover the edit and
+# bust the year-long asset cache. Fails the build if the upstream Vue literals move.
+COPY --chown=root:root patches/patch-executed-date.rb /usr/local/bin/atrium-patch-executed-date.rb
+RUN ruby /usr/local/bin/atrium-patch-executed-date.rb \
+ && rm -f /usr/local/bin/atrium-patch-executed-date.rb
 
 # Patch the compiled JS bundle (file picker + drag-drop) at build time, using the
 # Ruby that already ships with DocuSeal (busybox sed mishandles the single huge
