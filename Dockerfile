@@ -33,6 +33,10 @@
 #      into a Pro-Edition upsell) against AGPL internals only, so Atrium can create
 #      a template from NEW document bytes over the token API (then position fields
 #      via the free PUT). Clean-room: no Pro code exists in this image.
+#  10. patches/executed_date_binding.rb + patch-executed-date-binding.rb re-point
+#      executed-date fields (preferences.executed_date marker) to the CURRENT last
+#      submitter on every template save, so the executed-date stamp is
+#      signer-agnostic by construction — signer add/reorder can never strand it.
 #
 # AGPL-3.0 (read apps/esign/README.md before changing this):
 #   * Because we MODIFY DocuSeal and serve the modified version to users over a
@@ -79,6 +83,16 @@ COPY --chown=root:root patches/api_templates_uploads_controller.rb /app/app/cont
 COPY --chown=root:root patches/patch-api-template-upload.rb /usr/local/bin/atrium-patch-api-template-upload.rb
 RUN ruby /usr/local/bin/atrium-patch-api-template-upload.rb \
  && rm -f /usr/local/bin/atrium-patch-api-template-upload.rb
+
+# Executed-date fields re-point to the CURRENT last submitter on every template
+# save (before_save on the model — the choke point every save path crosses), so
+# the "Executed Date" tile/manifest field is signer-agnostic by construction.
+# Selector = the preferences.executed_date marker set by the builder tile and
+# the API provisioner; per-signer "Date Signed" fields are never captured.
+COPY --chown=root:root patches/executed_date_binding.rb /app/lib/templates/executed_date_binding.rb
+COPY --chown=root:root patches/patch-executed-date-binding.rb /usr/local/bin/atrium-patch-executed-date-binding.rb
+RUN ruby /usr/local/bin/atrium-patch-executed-date-binding.rb \
+ && rm -f /usr/local/bin/atrium-patch-executed-date-binding.rb
 
 # Rebrand the flame logo COMPILED INTO the JS bundle (Vue template-builder header,
 # etc.) to the Keyring icon glyph. MUST run before patch-bundle.rb so that the
