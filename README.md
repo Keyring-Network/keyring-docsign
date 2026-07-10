@@ -63,6 +63,47 @@ deliberately minimal — see [`Dockerfile`](./Dockerfile) and
    Docsign". **Header branding only** — it does not touch `Docuseal.product_name`
    or the "Powered by DocuSeal" attribution, and fails the build if the upstream
    header markup changes.
+6. **"Executed Date" system field** (`patches/patch-executed-date.rb` +
+   `executed_date_binding.rb`/`patch-executed-date-binding.rb` +
+   `executed_date_stamp.rb`/`patch-executed-date-stamp.rb`) — a builder tile and
+   API-provisionable field (`preferences.executed_date` marker) that is never
+   presented to any signer: every template save self-heals it to a readonly,
+   not-required `date` bound to the current last submitter, and the stamp is
+   applied server-side at **full execution** — the latest `completed_at` across
+   all parties, rendered exactly once in the final result layer (and the
+   combined attachment), regardless of signing order.
+7. **"Date Signed" self-heal** (`patches/date_signed_binding.rb` +
+   `patch-date-signed-binding.rb`) — per-signer auto-stamped signing dates
+   (the builder's "Date Signed" tile and Atrium's `date_signed` manifest/tag
+   type, `preferences.date_signed` marker or the datenow `date` + `{{date}}`
+   shape) keep their invariant on every template save: a readonly, not-required
+   `date` with the `{{date}}` default, **bound to its own signer** (the binding
+   is never re-pointed) — so a tampered or dropped `readonly` flag can never
+   turn the auto-date back into an editable prompt. Upstream stamps the value
+   at that signer's completion; executed-date fields are excluded (item 6 owns
+   those).
+8. **Text mirrors + letter-case** (`patches/text_mirror_fill.rb` +
+   `patch-text-mirror-fill.rb`) — one signer-typed answer, stamped in several
+   placements with per-placement formatting (Atrium's repeated-tag / manifest
+   `mirror` provisioning). At a submitter's completion, editable fields marked
+   `preferences.letter_case: "upper"` get their stored value upcased, and
+   readonly fields marked `preferences.text_mirror` are filled with the final
+   value of their same-name, same-signer editable text **primary** (then the
+   mirror's own letter-case). Mirrors are readonly, so the form never prompts
+   for them and direct value POSTs are rejected upstream; bold (`font_type`)
+   and top-aligned wrapping (`valign`) render via untouched upstream stamping.
+9. **Deployed-version badge** (`patches/patch-version-badge.rb` + a build-meta
+   bake in the `Dockerfile`) — a small chip in the **admin** top navbar,
+   immediately left of "Settings", showing the deployed git SHA (7 chars) with
+   the full SHA + image build time (UTC) in its tooltip, so the operator can
+   tell at a glance whether the latest deploy has gone through. Sources, in
+   order: `RAILWAY_GIT_COMMIT_SHA` from the runtime env (Railway injects it for
+   GitHub-triggered deploys — never set it yourself), else
+   `/app/.atrium-build-meta` (baked at build time from the same variable, which
+   Railway also exposes as a Docker build arg), else the literal `dev` (what a
+   plain `docker build` with no args, e.g. the CI image check, renders).
+   Admin layout only — signer-facing pages have no navbar. Display-only, ERB
+   only; no JS bundle edit and no new CSS.
 
 ## AGPL-3.0 compliance — read before changing the image
 

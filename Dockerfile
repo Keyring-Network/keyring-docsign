@@ -24,19 +24,42 @@
 #      Keyring brand glyphs, regenerating each edited chunk's .gz; markup/attribution
 #      untouched.
 #   8. patches/patch-executed-date.rb adds a distinct "Executed Date" field tile to
-#      the builder — a readonly auto-date BOUND TO THE LAST signer (the executing
-#      party), converted to a valid DocuSeal `date` field before storage; lets you
-#      sign first and still capture a correct execution date. Markup/attribution
-#      untouched.
+#      the builder — a SYSTEM field (readonly `date`, preferences.executed_date
+#      marker) that is never a signing step and is stamped at FULL EXECUTION by
+#      the server-side overlays (items 10-11). Markup/attribution untouched.
 #   9. patches/api_templates_uploads_controller.rb + patch-api-template-upload.rb
 #      reimplement POST /api/templates/pdf|docx (absent upstream — those paths 404
 #      into a Pro-Edition upsell) against AGPL internals only, so Atrium can create
 #      a template from NEW document bytes over the token API (then position fields
 #      via the free PUT). Clean-room: no Pro code exists in this image.
-#  10. patches/executed_date_binding.rb + patch-executed-date-binding.rb re-point
-#      executed-date fields (preferences.executed_date marker) to the CURRENT last
-#      submitter on every template save, so the executed-date stamp is
-#      signer-agnostic by construction — signer add/reorder can never strand it.
+#  10. patches/executed_date_binding.rb + patch-executed-date-binding.rb SELF-HEAL
+#      executed-date fields (preferences.executed_date marker) on every template
+#      save: force type date / readonly / not-required / '{{date}}' and re-point
+#      to the CURRENT last submitter — tampered flags or signer add/reorder can
+#      never turn the system field back into a signer-facing date picker.
+#  11. patches/executed_date_stamp.rb + patch-executed-date-stamp.rb stamp
+#      executed-date fields at FULL EXECUTION: '{{date}}' is not resolved at the
+#      bound submitter's completion; the final completer's layer renders the
+#      LATEST completed_at across all parties, submitter-agnostically, exactly
+#      once (result PDFs + combined attachment), independent of signing order.
+#  12. patches/date_signed_binding.rb + patch-date-signed-binding.rb SELF-HEAL
+#      per-signer "Date Signed" fields (preferences.date_signed marker, or the
+#      builder datenow shape: date + '{{date}}' default) on every template save:
+#      force type date / readonly / not-required / '{{date}}' WITHOUT touching
+#      the submitter binding, so the auto-stamped signing date can never become
+#      an editable prompt. Executed-date fields are excluded (items 10-11).
+#  13. patches/text_mirror_fill.rb + patch-text-mirror-fill.rb finalize
+#      per-placement text formatting at a submitter's completion: editable
+#      fields marked preferences.letter_case='upper' get their stored value
+#      upcased, and readonly preferences.text_mirror fields are filled with
+#      their same-name, same-submitter text primary's FINAL value (then their
+#      own letter_case) — the signer types a value once and it stamps in every
+#      placement, each with its own caps/bold/wrap formatting.
+#  14. patches/patch-version-badge.rb + a build-meta bake add a deployed-version
+#      badge (short git SHA; full SHA + image build time in the tooltip) to the
+#      ADMIN navbar, left of "Settings" — ENV RAILWAY_GIT_COMMIT_SHA at runtime,
+#      else the baked /app/.atrium-build-meta, else 'dev'. Admin layout only
+#      (signer pages have no navbar); ERB only, display only.
 #
 # AGPL-3.0 (read apps/esign/README.md before changing this):
 #   * Because we MODIFY DocuSeal and serve the modified version to users over a
@@ -84,15 +107,54 @@ COPY --chown=root:root patches/patch-api-template-upload.rb /usr/local/bin/atriu
 RUN ruby /usr/local/bin/atrium-patch-api-template-upload.rb \
  && rm -f /usr/local/bin/atrium-patch-api-template-upload.rb
 
-# Executed-date fields re-point to the CURRENT last submitter on every template
-# save (before_save on the model — the choke point every save path crosses), so
-# the "Executed Date" tile/manifest field is signer-agnostic by construction.
+# Executed-date fields SELF-HEAL on every template save (before_save on the
+# model — the choke point every save path crosses): type date / readonly /
+# not-required / '{{date}}' are forced and the field re-points to the CURRENT
+# last submitter, so a tampered flag can never resurface it as a signer prompt.
 # Selector = the preferences.executed_date marker set by the builder tile and
 # the API provisioner; per-signer "Date Signed" fields are never captured.
 COPY --chown=root:root patches/executed_date_binding.rb /app/lib/templates/executed_date_binding.rb
 COPY --chown=root:root patches/patch-executed-date-binding.rb /usr/local/bin/atrium-patch-executed-date-binding.rb
 RUN ruby /usr/local/bin/atrium-patch-executed-date-binding.rb \
  && rm -f /usr/local/bin/atrium-patch-executed-date-binding.rb
+
+# Executed-date fields stamp at FULL EXECUTION: skip upstream's '{{date}}'
+# resolution at the bound submitter's completion and render the latest
+# completed_at across all parties, submitter-agnostically, exactly once, in the
+# final completer's result layer (and the combined attachment, which reuses the
+# same fill) — correct regardless of signing order. Depends on the binding
+# overlay above for the marker predicate, so it MUST run after that COPY.
+COPY --chown=root:root patches/executed_date_stamp.rb /app/lib/submissions/executed_date_stamp.rb
+COPY --chown=root:root patches/patch-executed-date-stamp.rb /usr/local/bin/atrium-patch-executed-date-stamp.rb
+RUN ruby /usr/local/bin/atrium-patch-executed-date-stamp.rb \
+ && rm -f /usr/local/bin/atrium-patch-executed-date-stamp.rb
+
+# Per-signer "Date Signed" fields SELF-HEAL on every template save (a SECOND
+# before_save on the model, registered right after the executed-date hook):
+# fields carrying the preferences.date_signed marker (Atrium's API provisioner)
+# OR the builder "Date Signed" (datenow) shape — type date with the '{{date}}'
+# default — are forced back to type date / readonly / not-required / '{{date}}',
+# so a lost readonly flag can never resurface the auto-stamped signing date as
+# an editable prompt. The submitter binding is NOT touched (a signing date
+# belongs to its own signer); executed-date-marked fields are excluded (the
+# hooks above own those). Anchors on the executed-date hook line, so it MUST
+# run after patch-executed-date-binding.
+COPY --chown=root:root patches/date_signed_binding.rb /app/lib/templates/date_signed_binding.rb
+COPY --chown=root:root patches/patch-date-signed-binding.rb /usr/local/bin/atrium-patch-date-signed-binding.rb
+RUN ruby /usr/local/bin/atrium-patch-date-signed-binding.rb \
+ && rm -f /usr/local/bin/atrium-patch-date-signed-binding.rb
+
+# Per-placement text formatting: at a submitter's completion, upcase editable
+# preferences.letter_case='upper' values and fill readonly
+# preferences.text_mirror fields with their same-name, same-submitter text
+# primary's FINAL value (then the mirror's own letter_case) — one signer-typed
+# answer stamps in every placement, each with its own caps/bold/wrap. Hooks the
+# END of SubmitValues' completed-values chain, so the same completion pass then
+# renders the mirrors natively (font_type/valign untouched upstream stamping).
+COPY --chown=root:root patches/text_mirror_fill.rb /app/lib/submitters/text_mirror_fill.rb
+COPY --chown=root:root patches/patch-text-mirror-fill.rb /usr/local/bin/atrium-patch-text-mirror-fill.rb
+RUN ruby /usr/local/bin/atrium-patch-text-mirror-fill.rb \
+ && rm -f /usr/local/bin/atrium-patch-text-mirror-fill.rb
 
 # Rebrand the flame logo COMPILED INTO the JS bundle (Vue template-builder header,
 # etc.) to the Keyring icon glyph. MUST run before patch-bundle.rb so that the
@@ -232,5 +294,29 @@ RUN ruby /usr/local/bin/atrium-patch-editor-icons.rb \
 COPY --chown=root:root patches/patch-remove-upsell.rb /usr/local/bin/atrium-patch-remove-upsell.rb
 RUN ruby /usr/local/bin/atrium-patch-remove-upsell.rb \
  && rm -f /usr/local/bin/atrium-patch-remove-upsell.rb
+
+# Deployed-version badge in the ADMIN navbar, left of "Settings": short git SHA,
+# with the full SHA + image build time (UTC) in the tooltip, so the operator can
+# tell at a glance whether the latest deploy has gone through. Reads
+# ENV RAILWAY_GIT_COMMIT_SHA at runtime first (Railway injects it for
+# GitHub-triggered deploys), then the build meta baked below, then 'dev'.
+# ERB-only (no bundle/.gz edit); admin layout only — signer-facing pages have no
+# navbar. Fails the build if the upstream Settings-link anchor is gone.
+COPY --chown=root:root patches/patch-version-badge.rb /usr/local/bin/atrium-patch-version-badge.rb
+RUN ruby /usr/local/bin/atrium-patch-version-badge.rb \
+ && rm -f /usr/local/bin/atrium-patch-version-badge.rb
+
+# Bake the build metadata the badge falls back on when the runtime env is absent
+# (e.g. a Railway-built image run elsewhere). Railway exposes its RAILWAY_* vars
+# as Docker build args; builds that pass none (the esign-image.yml CI check,
+# plain local `docker build`) bake 'dev' and the badge renders that. World-
+# readable: DocuSeal may drop to the non-root docuseal user at runtime. LAST
+# RUN step on purpose — the ARG changes on every deploy and must not invalidate
+# the patch layers above.
+ARG RAILWAY_GIT_COMMIT_SHA
+RUN printf 'ATRIUM_GIT_SHA=%s\nATRIUM_BUILT_AT=%s\n' \
+      "${RAILWAY_GIT_COMMIT_SHA:-dev}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+      > /app/.atrium-build-meta \
+ && chmod 0644 /app/.atrium-build-meta
 
 # Final user/entrypoint/cmd/port are intentionally inherited from the base image.

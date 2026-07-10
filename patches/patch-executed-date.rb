@@ -2,17 +2,21 @@
 # frozen_string_literal: true
 
 # ATRIUM PATCH: add a distinct "Executed Date" field type to the template/signing
-# builder — a readonly auto-date that is BOUND TO THE LAST SIGNER, so it stamps the
-# date the FINAL party signs (i.e. when the contract is fully executed). This lets
-# you sign your side first and distribute, and still get a correct execution date —
-# distinct from DocuSeal's per-signer "Date signed" (`datenow`), which stamps
-# whichever signer it is assigned to.
+# builder — a SYSTEM field: readonly, never a signing-form step, and stamped
+# server-side with the date the contract became FULLY EXECUTED (all parties
+# completed, latest completed_at — see patch-executed-date-stamp.rb), regardless
+# of signing order. This lets you sign your side first and distribute, and still
+# get a correct execution date — distinct from DocuSeal's per-signer "Date
+# signed" (`datenow`), which stamps whichever signer it is assigned to at THEIR
+# completion.
 #
 # DocuSeal has no native "all-parties-executed" field, so `executeddate` is a
 # Keyring UI-only field-type key that is converted to a real DocuSeal `date` field
-# (readonly, default `{{date}}`) AND re-bound to `template.submitters[last]` before
-# it is ever stored — the persisted type is always a valid `date`, never
-# `executeddate`. Mirrors the same transform DocuSeal applies to `datenow`.
+# (readonly, default `{{date}}`, preferences.executed_date marker) AND bound to
+# `template.submitters[last]` (display/ownership only — the stamp is
+# binding-independent) before it is ever stored — the persisted type is always a
+# valid `date`, never `executeddate`. Mirrors the transform DocuSeal applies to
+# `datenow`.
 #
 # Five surgical edits to the minified Vue bundle (each anchor is a globally-unique
 # upstream literal; counts asserted == 1):
@@ -37,10 +41,11 @@ require 'zlib'
 
 # Re-bind a new field to the LAST submitter (the executing party); `?.uuid` guards
 # an empty list and `|| <field>.submitter_uuid` keeps the selected submitter then.
-# The preferences.executed_date marker is what the server-side save hook
-# (patch-executed-date-binding.rb) keys on to KEEP the field on the last
-# submitter as signers change — it is the field's durable identity, surviving
-# renames, and never set on per-signer "Date Signed" (datenow) fields.
+# The preferences.executed_date marker is the field's durable identity, surviving
+# renames and never set on per-signer "Date Signed" (datenow) fields: the save
+# hook (patch-executed-date-binding.rb) keys on it to SELF-HEAL the field's shape
+# + binding on every save, and the completion overlay
+# (patch-executed-date-stamp.rb) keys on it to stamp at FULL execution.
 LAST = 'this.template.submitters[this.template.submitters.length-1]?.uuid'
 
 # [name, old (unique upstream literal), new (old + the executeddate sibling)]
@@ -102,4 +107,4 @@ pb = '/app/app/views/shared/_powered_by.html.erb'
 abort 'patch-executed-date: §7(b) attribution unexpectedly altered' \
   unless File.exist?(pb) && File.read(pb).include?('Docuseal.product_name')
 
-warn "patch-executed-date: OK — Executed Date tile added (binds to last signer) in: #{modified.join(', ')}"
+warn "patch-executed-date: OK — Executed Date tile added (system field, stamps at full execution) in: #{modified.join(', ')}"

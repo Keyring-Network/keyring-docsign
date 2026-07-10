@@ -257,6 +257,32 @@ h3,
   letter-spacing: 0.04em;
 }
 
+/* ---- Builder field-type tiles: labels must FIT the tile ----
+   Two rules above conspire against the ~1/3-column tile. The uppercase mono
+   treatment (wide glyphs + 0.04em tracking) outgrows it, and the light-surface
+   collapse paints the tile's full-height 18px drag-handle gutter opaque cream
+   (its `group-hover:bg-base-200/50` class substring-matches
+   [class*="bg-base-200"]), hiding any text beneath it — "SIGNATURE" reads
+   "IGNATURE". Keep the on-brand uppercase but set the condensed label face with
+   no tracking, and cap the label column so it clears the gutter on both sides
+   (so no font metric can ever push text under it) — long names wrap to a second
+   centred line instead. Covers the locked/upsell tile variants too. */
+.fields-grid-item .flex-col {
+  min-width: 0;
+  max-width: calc(100% - 2.5rem);
+  padding-left: 0;
+  padding-right: 0;
+}
+.fields-grid-item .text-xs {
+  font-family: var(--keyring-font-label);
+  font-size: 0.65rem;
+  line-height: 1.15;
+  letter-spacing: normal;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
 /* ---- Action-button hover exceptions (override the blue default above) ---- */
 /* Create (the new-template CTA) = amber, the single rationed accent. */
 .white-button[href*="/templates/new"]:hover {
@@ -279,4 +305,81 @@ h3,
 #account_settings_button:hover {
   background-color: hsl(var(--bc)) !important;
   color: hsl(var(--b1)) !important;
+}
+
+/* ---- Surface the drag-to-reuse affordance in the builder fields panel ----
+   Each placed field in the right-hand panel is draggable: drop it on the page to
+   add ANOTHER area to that SAME field (reuse), instead of creating a duplicate.
+   Upstream gives the placed-field rows (field.vue) no visual hint — only the raw
+   HTML5 draggable attribute — so admins never discover it and make duplicates.
+   The default/custom-field library rows already show a six-dot IconDrag handle;
+   we bring the placed rows to parity WITHOUT touching the compiled markup.
+
+   Scope: `[class*="list-field-"]` matches ONLY field.vue's placed submitter rows
+   (they carry `list-field-<type>`, e.g. list-field-text). It deliberately excludes
+   custom_field.vue (`.list-field` with no `-<type>` suffix — already has a handle),
+   the default-field library rows, the field-type picker grid (`.fields-grid-item`),
+   the drag placeholder, and every non-builder list (room/tier tables, menus). */
+[class*="list-field-"] .fields-list-item {
+  cursor: grab;
+}
+[class*="list-field-"] .fields-list-item:active {
+  cursor: grabbing;
+}
+/* Reserve a left gutter and paint an always-visible six-dot grip glyph there,
+   mirroring the library rows' IconDrag. `.fields-list-item` is position:relative,
+   so the absolute ::before anchors to the row's left edge; the padded content
+   div (`.p-1`) is nudged right so the glyph never overlaps the field-type icon. */
+[class*="list-field-"] .fields-list-item::before {
+  content: "\2807\00a0\2807"; /* ⠇ ⠇ — two braille columns read as a drag grip */
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 1.15rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--keyring-font-body);
+  font-size: 0.8rem;
+  line-height: 1;
+  letter-spacing: -0.12em;
+  color: hsl(var(--bc) / 0.35);
+  pointer-events: none;
+  z-index: 1;
+  transition: color 0.12s ease;
+}
+[class*="list-field-"] .fields-list-item:hover::before {
+  color: hsl(var(--bc) / 0.7);
+}
+/* Push the field-type icon + name clear of the grip gutter (upstream `.p-1`
+   header row starts flush-left; it is the only `.p-1` in the placed-field row). */
+[class*="list-field-"] .fields-list-item > div > .p-1 {
+  padding-left: 1.15rem;
+}
+/* Hover hint: a compact, on-brand uppercase caption pinned to the row's bottom-
+   right, inside the row so it can't overflow the narrow panel. Fades in on hover
+   and is click-through, so it never blocks the row's own controls. */
+[class*="list-field-"] .fields-list-item::after {
+  content: "DRAG ONTO PAGE TO REUSE";
+  position: absolute;
+  right: 0.25rem;
+  bottom: 0.15rem;
+  max-width: calc(100% - 1.4rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--keyring-font-label);
+  font-size: 0.55rem;
+  letter-spacing: 0.06em;
+  color: hsl(var(--bc) / 0.55);
+  background-color: hsl(var(--b1));
+  padding: 0 0.2rem;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+  z-index: 1;
+}
+[class*="list-field-"] .fields-list-item:hover::after {
+  opacity: 1;
 }
